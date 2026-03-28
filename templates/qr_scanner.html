@@ -1,0 +1,171 @@
+{% extends 'base.html' %}
+
+{% block title %}QR Scanner - SmartPark{% endblock %}
+
+{% block extra_css %}
+<style>
+    #scanner-container {
+        max-width: 600px;
+        margin: 2rem auto;
+        text-align: center;
+    }
+    
+    #video-preview {
+        width: 100%;
+        max-width: 500px;
+        border-radius: 12px;
+        box-shadow: var(--shadow-lg);
+        margin: 1rem 0;
+    }
+    
+    .scanner-info {
+        background: var(--white);
+        padding: 1.5rem;
+        border-radius: 12px;
+        margin: 1rem 0;
+    }
+    
+    .scan-button {
+        background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+        color: var(--white);
+        border: none;
+        padding: 1rem 2rem;
+        border-radius: 50px;
+        font-size: 1.1rem;
+        font-weight: 600;
+        cursor: pointer;
+        margin: 1rem;
+        transition: transform 0.3s;
+    }
+    
+    .scan-button:hover {
+        transform: scale(1.05);
+    }
+    
+    #manual-input {
+        margin-top: 2rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container" style="margin-top: 2rem;">
+    <div class="content fade-in" id="scanner-container">
+        <h1 class="h2 fw-bold mb-3 d-flex align-items-center justify-content-center">
+            <span class="iconify me-2 text-primary" data-icon="fluent:qr-code-24-filled"></span> QR Scan
+        </h1>
+        <p class="text-muted mb-4">Scan QR codes from No Parking zones to find nearby legal parking spots</p>
+        
+        <div class="row justify-content-center">
+            <div class="col-md-8">
+                 <div class="card shadow-lg border-0 rounded-4 overflow-hidden mb-4">
+                    <div class="card-body p-0">
+                        <div class="bg-light p-4 text-center">
+                            <div id="scanner-area" class="position-relative">
+                                <div id="reader" style="width: 100%; min-height: 400px; display: none;"></div>
+                                
+                                <div id="placeholder-graphic" class="py-5">
+                                    <span class="iconify text-muted opacity-25" data-icon="fluent:qr-code-24-regular" style="font-size: 8rem;"></span>
+                                </div>
+
+                                <div class="mt-4">
+                                    <button id="start-scan" class="btn btn-primary btn-lg rounded-pill px-5 shadow-sm">
+                                        <span class="iconify me-2" data-icon="fluent:camera-24-filled"></span> Start Camera
+                                    </button>
+                                    <button id="stop-scan" class="btn btn-danger btn-lg rounded-pill px-5 shadow-sm" style="display: none;">
+                                        <span class="iconify me-2" data-icon="fluent:dismiss-circle-24-filled"></span> Stop Scanner
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row justify-content-center">
+             <div class="col-md-8">
+                <div class="scanner-info bg-white shadow-sm border-0 rounded-4 p-4 mb-4 text-start">
+                    <h5 class="fw-bold mb-3 d-flex align-items-center">
+                        <span class="iconify me-2 text-info" data-icon="fluent:info-24-filled"></span> How it works
+                    </h5>
+                    <ol class="mb-0 ps-3">
+                        <li class="mb-2">Find a "No Parking" QR code in your area.</li>
+                        <li class="mb-2">Click <strong>Start Camera</strong> and point your device at the code.</li>
+                        <li class="mb-0">Get instant directions to the nearest available legal parking spots.</li>
+                    </ol>
+                </div>
+
+                
+                <div id="manual-input" class="text-center mt-5 pt-4 border-top">
+                    <h5 class="text-muted small fw-bold text-uppercase letter-spacing-1 mb-3">Developer / Demo Mode</h5>
+                    <p class="text-muted small mb-3">Enter a Zone ID directly if camera is unavailable:</p>
+                    <form method="GET" action="/scan-zone/1/" class="d-flex justify-content-center gap-2" style="max-width: 400px; margin: 0 auto;">
+                        <input type="number" name="zone_id" id="zone_id" class="form-control" placeholder="Zone ID (e.g., 1)">
+                        <button type="button" onclick="simulateScan()" class="btn btn-outline-primary"> Simulate </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+<script>
+    let html5QrcodeScanner = null;
+    
+    function onScanSuccess(decodedText, decodedResult) {
+        // Handle on success condition with the decoded text or result.
+        console.log(`Scan result: ${decodedText}`, decodedResult);
+        
+        // Stop scanning
+        if (html5QrcodeScanner) {
+            html5QrcodeScanner.clear().then(_ => {
+                // Redirect logic
+                // Redirect logic
+                if (decodedText.includes('/scan-zone/')) {
+                    // It's a full URL for zone scan
+                    window.location.href = decodedText;
+                } else if (!isNaN(decodedText)) {
+                     // Assume Zone ID (from No Parking Ad)
+                     window.location.href = `/scan-zone/${decodedText}/`;
+                } else if (decodedText.startsWith('http')) {
+                     window.location.href = decodedText;
+                } else {
+                    alert('Unknown QR Code format. Please scan a valid No Parking Zone code.');
+                    // Restart scanning if needed
+                }
+            }).catch(error => {
+                console.error("Failed to clear html5QrcodeScanner. ", error);
+            });
+        }
+    }
+
+    function onScanFailure(error) {
+        // handle scan failure, usually better to ignore and keep scanning.
+        // console.warn(`Code scan error = ${error}`);
+    }
+
+    document.getElementById('start-scan').addEventListener('click', function() {
+        // Hide start button and placeholder
+        document.getElementById('start-scan').style.display = 'none';
+        document.getElementById('placeholder-graphic').style.display = 'none';
+        
+        // Show reader div
+        document.getElementById('reader').style.display = 'block';
+        
+        // Initialize scanner
+        html5QrcodeScanner = new Html5QrcodeScanner(
+            "reader", { fps: 10, qrbox: {width: 250, height: 250} });
+            
+        html5QrcodeScanner.render(onScanSuccess, onScanFailure);
+    });
+    
+    function simulateScan() {
+        const zoneId = document.getElementById('zone_id').value || 1;
+        window.location.href = `/scan-zone/${zoneId}/`;
+    }
+</script>
+{% endblock %}

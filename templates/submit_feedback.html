@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+
+{% block title %}Submit Feedback - SmartPark{% endblock %}
+
+{% block content %}
+<div class="container" style="margin-top: 2rem;">
+    <div class="content fade-in" style="max-width: 600px; margin: 2rem auto;">
+        <div class="text-center mb-5">
+            <h1 class="h2 fw-bold mb-2">How was your parking experience?</h1>
+            <p class="text-muted"><span class="iconify" data-icon="fluent:location-16-filled"></span> {{ reservation.parking_space.name }}</p>
+        </div>
+        
+        <div class="card shadow-lg border-0 rounded-4">
+            <div class="card-body p-4 p-md-5">
+                <form method="POST">
+                    {% csrf_token %}
+                    
+                    <div class="mb-4">
+                        <label for="rating" class="form-label fw-bold small text-muted">OVERALL RATING</label>
+                        <select class="form-select border-2" id="rating" name="rating" required>
+                            <option value="">Select a rating...</option>
+                            <option value="5">⭐⭐⭐⭐⭐ Excellent</option>
+                            <option value="4">⭐⭐⭐⭐ Good</option>
+                            <option value="3">⭐⭐⭐ Average</option>
+                            <option value="2">⭐⭐ Poor</option>
+                            <option value="1">⭐ Very Poor</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label for="ease_of_parking" class="form-label fw-bold small text-muted">EASE OF PARKING</label>
+                        <select class="form-select border-2" id="ease_of_parking" name="ease_of_parking" required>
+                            <option value="">Select difficulty...</option>
+                            <option value="5">Very Easy</option>
+                            <option value="4">Easy</option>
+                            <option value="3">Moderate</option>
+                            <option value="2">Difficult</option>
+                            <option value="1">Very Difficult</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <div class="form-check p-3 bg-light rounded-3">
+                            <input class="form-check-input ms-0 me-3" type="checkbox" name="had_difficulty" id="had_difficulty">
+                            <label class="form-check-label d-flex align-items-center" for="had_difficulty">
+                                <span class="iconify text-danger me-2" data-icon="fluent:warning-16-filled"></span>
+                                I had difficulties finding/using this parking spot
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label for="comment" class="form-label fw-bold small text-muted">YOUR COMMENTS</label>
+                        <textarea class="form-control" id="comment" name="comment" rows="4" placeholder="Share your experience..." required></textarea>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary w-100 py-3 rounded-3 shadow-md fw-bold">
+                        Submit Feedback <span class="iconify ms-1" data-icon="fluent:send-24-filled"></span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

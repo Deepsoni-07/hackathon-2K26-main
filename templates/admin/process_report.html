@@ -1,0 +1,123 @@
+{% extends 'base.html' %}
+
+{% block title %}Process Report - Admin Dashboard{% endblock %}
+
+{% block content %}
+<div class="container" style="margin-top: 2rem;">
+    <div class="content">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+            <h1>Process Parking Report 📝</h1>
+            <a href="{% url 'admin_dashboard' %}" class="btn btn-secondary">Back to Dashboard</a>
+        </div>
+        
+        <div class="dashboard-grid" style="grid-template-columns: 1fr 1fr; gap: 2rem;">
+            <!-- Report Details -->
+            <div class="card">
+                <h2>📝 Report Details</h2>
+                <table style="width: 100%; border-collapse: separate; border-spacing: 0 10px;">
+                    <tr>
+                        <td style="font-weight: bold; width: 150px;">Reporter:</td>
+                        <td>{{ feedback.user.username }} ({{ feedback.user.email }})</td>
+                    </tr>
+                    <tr>
+                        <td style="font-weight: bold;">Date Reported:</td>
+                        <td>{{ feedback.created_at|date:"F j, Y H:i" }}</td>
+                    </tr>
+                    <tr>
+                        <td style="font-weight: bold; vertical-align: top;">Comment:</td>
+                        <td style="background: #f8f9fa; padding: 10px; border-radius: 4px;">{{ feedback.comment }}</td>
+                    </tr>
+                </table>
+            </div>
+
+            <!-- Parking Space Details -->
+            <div class="card">
+                <h2>🅿️ Parking Space Details</h2>
+                <table style="width: 100%; border-collapse: separate; border-spacing: 0 10px;">
+                    <tr>
+                        <td style="font-weight: bold; width: 150px;">Name:</td>
+                        <td>
+                            <a href="{% url 'parking_detail' feedback.parking_space.id %}" target="_blank">
+                                {{ feedback.parking_space.name }} 🔗
+                            </a>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="font-weight: bold;">Address:</td>
+                        <td>{{ feedback.parking_space.address }}</td>
+                    </tr>
+                    <tr>
+                        <td style="font-weight: bold;">Status:</td>
+                        <td>
+                            {% if feedback.parking_space.is_active %}
+                                <span class="badge badge-success">Active</span>
+                            {% else %}
+                                <span class="badge badge-danger">Inactive</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                </table>
+            </div>
+
+            <!-- Owner Contact Info -->
+            <div class="card">
+                <h2>👤 Owner Contact Info</h2>
+                <p class="text-muted" style="margin-bottom: 1rem;">Please contact the owner to verify the situation before deactivating.</p>
+                
+                <table style="width: 100%; border-collapse: separate; border-spacing: 0 10px;">
+                    <tr>
+                        <td style="font-weight: bold; width: 150px;">Owner Name:</td>
+                        <td>{{ feedback.parking_space.owner.username }}</td>
+                    </tr>
+                    <tr>
+                        <td style="font-weight: bold;">Email:</td>
+                        <td>
+                            <a href="mailto:{{ feedback.parking_space.owner.email }}" style="color: #2563eb;">
+                                ✉️ {{ feedback.parking_space.owner.email }}
+                            </a>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="font-weight: bold;">Phone:</td>
+                        <td>
+                            {% if feedback.parking_space.owner.phone %}
+                                <a href="tel:{{ feedback.parking_space.owner.phone }}" style="color: #2563eb;">
+                                    📞 {{ feedback.parking_space.owner.phone }}
+                                </a>
+                            {% else %}
+                                <span class="text-muted">Not provided</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                </table>
+            </div>
+
+            <!-- Actions -->
+            <div class="card">
+                <h2>⚙️ Actions</h2>
+                <form method="post">
+                    {% csrf_token %}
+                    
+                    {% if feedback.parking_space.is_active %}
+                        <p style="margin-bottom: 1rem;">If the parking space is confirmed to be invalid, deactivate it here.</p>
+                        <button type="submit" name="action" value="deactivate" class="btn btn-danger" style="width: 100%; margin-bottom: 1rem;">
+                            🚫 Deactivate Parking Space
+                        </button>
+                    {% else %}
+                        <div class="alert alert-danger" style="margin-bottom: 1rem;">
+                            This parking space is already inactive.
+                        </div>
+                    {% endif %}
+
+                    <div style="border-top: 1px solid #eee; padding-top: 1rem;">
+                         <p style="margin-bottom: 1rem;">If the report is invalid, you can dismiss it.</p>
+                        <button type="submit" name="action" value="dismiss" class="btn btn-secondary" style="width: 100%;">
+                            🗑️ Dismiss Report
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="hero fade-in">
+    <div class="container">
+        <h1 class="slide-up">Find Your Perfect Parking Spot</h1>
+        <p class="hero-subtitle slide-up" style="animation-delay: 0.1s;">AI-powered predictions • Real-time availability • Eco-friendly rewards</p>
+        
+        <form action="{% url 'search_parking' %}" method="GET" class="search-box slide-up" style="animation-delay: 0.2s;" id="home-search-form">
+            <input type="text" name="q" placeholder="Search by location, address, or landmark..." required>
+            <input type="hidden" name="lat" id="search-lat">
+            <input type="hidden" name="lng" id="search-lng">
+            <button type="submit">
+                <span class="iconify" data-icon="fluent:search-24-filled"></span>
+            </button>
+        </form>
+
+        <script>
+            // Pre-fetch location for faster search results
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(function(position) {
+                    document.getElementById('search-lat').value = position.coords.latitude;
+                    document.getElementById('search-lng').value = position.coords.longitude;
+                }, null, { timeout: 5000 });
+            }
+        </script>
+    </div>
+</div>
+
+<div class="container">
+    <div class="content fade-in" style="animation-delay: 0.3s;">
+        <h2 class="text-center mb-5"><span class="iconify text-primary" data-icon="fluent:star-24-filled"></span> Why Choose SmartPark?</h2>
+        
+        <div class="row g-4 justify-content-center">
+            
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 p-4 border-0 shadow-sm text-center holographic-card">
+                    <div class="rounded-circle bg-light p-3 d-inline-block mb-3">
+                        <span class="iconify text-warning" data-icon="fluent:flash-24-filled" style="font-size: 2.5rem;"></span>
+                    </div>
+                    <h3 class="h5 fw-bold">Real-time Updates</h3>
+                    <p class="text-muted small">See live parking availability and reserve your spot in advance. 10-minute arrival window guaranteed.</p>
+                </div>
+            </div>
+            
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 p-4 border-0 shadow-sm text-center holographic-card">
+                    <div class="rounded-circle bg-light p-3 d-inline-block mb-3">
+                        <span class="iconify text-success" data-icon="fluent:leaf-two-24-filled" style="font-size: 2.5rem;"></span>
+                    </div>
+                    <h3 class="h5 fw-bold">Eco Rewards</h3>
+                    <p class="text-muted small">Earn carbon credits for EV and BS-VI vehicles. Get special discounts!</p>
+                </div>
+            </div>
+            
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 p-4 border-0 shadow-sm text-center holographic-card">
+                    <div class="rounded-circle bg-light p-3 d-inline-block mb-3">
+                        <span class="iconify text-info" data-icon="fluent:building-retail-24-filled" style="font-size: 2.5rem;"></span>
+                    </div>
+                    <h3 class="h5 fw-bold">P2P Parking</h3>
+                    <p class="text-muted small">List your private parking space and earn money. Help others while making passive income!</p>
+                </div>
+            </div>
+            
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 p-4 border-0 shadow-sm text-center holographic-card">
+                    <div class="rounded-circle bg-light p-3 d-inline-block mb-3">
+                        <span class="iconify text-danger" data-icon="fluent:people-community-24-filled" style="font-size: 2.5rem;"></span>
+                    </div>
+                    <h3 class="h5 fw-bold">Group Booking</h3>
+                    <p class="text-muted small">Reserve adjacent spots for friends and colleagues. Perfect for meetups and events!</p>
+                </div>
+            </div>
+            
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 p-4 border-0 shadow-sm text-center holographic-card">
+                    <div class="rounded-circle bg-light p-3 d-inline-block mb-3">
+                        <span class="iconify text-primary" data-icon="fluent:location-live-24-filled" style="font-size: 2.5rem;"></span>
+                    </div>
+                    <h3 class="h5 fw-bold">Smart Navigation</h3>
+                    <p class="text-muted small">Get turn-by-turn directions to your reserved spot. AR navigation coming soon!</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    {% if not user.is_authenticated %}
+    <div class="content fade-in mt-5 p-5 bg-light rounded-3 text-center" style="animation-delay: 0.5s;">
+        <h2 class="fw-bold mb-3">Ready to Get Started?</h2>
+        <p class="text-muted mb-4">Join thousands of drivers who've already made parking stress-free!</p>
+        <div class="d-flex justify-content-center gap-3">
+            <a href="{% url 'register' %}" class="btn btn-primary btn-lg shadow-sm">
+                <span class="iconify" data-icon="fluent:person-add-24-filled"></span> Sign Up Now
+            </a>
+            <a href="{% url 'search_parking' %}" class="btn btn-outline-primary btn-lg">
+                <span class="iconify" data-icon="fluent:search-24-filled"></span> Browse Spots
+            </a>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

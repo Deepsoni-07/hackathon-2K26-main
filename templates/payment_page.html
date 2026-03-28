@@ -1,0 +1,201 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Secure Payment - SmartPark{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="content fade-in" style="max-width: 900px; margin: 0 auto;">
+        <div class="text-center mb-5">
+            <h1 class="h2 fw-bold mb-2">Secure Payment</h1>
+            <p class="text-muted"><span class="iconify" data-icon="fluent:lock-closed-24-filled"></span> Complete your booking safely</p>
+        </div>
+
+        <div class="row g-4">
+            <!-- Order Summary Sidebar -->
+            <div class="col-md-5 order-md-2">
+                <div class="card shadow-sm border-0 bg-light rounded-4 h-100">
+                    <div class="card-body p-4">
+                        <h4 class="h5 fw-bold mb-4 d-flex align-items-center">
+                            <span class="iconify me-2 text-primary" data-icon="fluent:receipt-24-filled"></span> Summary
+                        </h4>
+                        
+                        <div class="mb-4">
+                            <label class="text-uppercase text-muted x-small fw-bold letter-spacing-1 mb-1">Parking Space</label>
+                            <div class="fw-bold text-dark">{{ reservation.parking_space.name }}</div>
+                            <small class="text-muted">{{ reservation.parking_space.address|truncatechars:30 }}</small>
+                        </div>
+                        
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Spots</span>
+                            <span class="fw-medium">{{ reservation.group_size }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Arrival</span>
+                            <span class="fw-medium">{{ reservation.expected_arrival|date:"H:i" }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-4">
+                            <span class="text-muted">Departure</span>
+                            <span class="fw-medium">
+                                {% if reservation.expected_departure %}
+                                    {{ reservation.expected_departure|date:"H:i" }}
+                                {% else %}
+                                    +1 Hour
+                                {% endif %}
+                            </span>
+                        </div>
+                        
+                        <div class="border-top pt-3 d-flex justify-content-between align-items-center">
+                            <span class="h6 mb-0 fw-bold">Total</span>
+                            <span class="h3 mb-0 text-success fw-bold">₹{{ reservation.total_price }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Payment Form -->
+            <div class="col-md-7 order-md-1">
+                <div class="card shadow-lg border-0 rounded-4">
+                    <div class="card-body p-4">
+                        <!-- Custom Tabs -->
+                        <ul class="nav nav-pills nav-fill mb-4 p-1 bg-light rounded-pill" id="paymentTabs" role="tablist">
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link active rounded-pill fw-medium" id="card-tab" data-bs-toggle="pill" data-bs-target="#card-content" type="button" role="tab">
+                                    <span class="iconify me-2" data-icon="fluent:payment-card-24-regular"></span> Card
+                                </button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link rounded-pill fw-medium" id="upi-tab" data-bs-toggle="pill" data-bs-target="#upi-content" type="button" role="tab">
+                                    <span class="iconify me-2" data-icon="fluent:phone-24-regular"></span> UPI
+                                </button>
+                            </li>
+                        </ul>
+
+                        <form action="{% url 'process_payment' reservation.id %}" method="POST" id="payment-form">
+                            {% csrf_token %}
+                            
+                            <div class="tab-content mb-4" id="paymentTabContent">
+                                <!-- Card Payment -->
+                                <div class="tab-pane fade show active" id="card-content" role="tabpanel">
+                                    <div class="mb-3">
+                                        <label class="form-label fw-bold small text-muted">CARD HOLDER</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text bg-white border-end-0"><span class="iconify" data-icon="fluent:person-24-regular"></span></span>
+                                            <input type="text" class="form-control border-start-0 ps-0" placeholder="John Doe">
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="mb-3">
+                                        <label class="form-label fw-bold small text-muted">CARD NUMBER</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text bg-white border-end-0"><span class="iconify" data-icon="fluent:payment-card-24-regular"></span></span>
+                                            <input type="text" class="form-control border-start-0 ps-0" placeholder="0000 0000 0000 0000" maxlength="19">
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="row g-3">
+                                        <div class="col-6">
+                                            <label class="form-label fw-bold small text-muted">EXPIRY</label>
+                                            <input type="text" class="form-control" placeholder="MM/YY" maxlength="5">
+                                        </div>
+                                        <div class="col-6">
+                                            <label class="form-label fw-bold small text-muted">CVV</label>
+                                            <div class="input-group">
+                                                <input type="password" class="form-control border-end-0" placeholder="123" maxlength="3">
+                                                <span class="input-group-text bg-white border-start-0"><span class="iconify" data-icon="fluent:lock-closed-16-regular"></span></span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- UPI Payment -->
+                                <div class="tab-pane fade" id="upi-content" role="tabpanel">
+                                    <div class="mb-4">
+                                        <label class="form-label fw-bold small text-muted mb-3">SELECT APP</label>
+                                        <div class="row g-3">
+                                            <div class="col-6">
+                                                <div class="p-3 border rounded-3 text-center upi-option cursor-pointer position-relative overflow-hidden" onclick="selectUpi(this)">
+                                                    <span class="iconify text-primary mb-1" data-icon="logos:google-pay" style="font-size: 2rem;"></span>
+                                                    <div class="small fw-medium">Google Pay</div>
+                                                </div>
+                                            </div>
+                                            <div class="col-6">
+                                                <div class="p-3 border rounded-3 text-center upi-option cursor-pointer position-relative overflow-hidden" onclick="selectUpi(this)">
+                                                    <span class="iconify text-primary mb-1" data-icon="mingcute:phone-fill" style="font-size: 2rem; color: #5f259f;"></span>
+                                                    <div class="small fw-medium">PhonePe</div>
+                                                </div>
+                                            </div>
+                                            <div class="col-6">
+                                                <div class="p-3 border rounded-3 text-center upi-option cursor-pointer position-relative overflow-hidden" onclick="selectUpi(this)">
+                                                    <span class="iconify text-info mb-1" data-icon="simple-icons:paytm" style="font-size: 2rem;"></span>
+                                                    <div class="small fw-medium">Paytm</div>
+                                                </div>
+                                            </div>
+                                            <div class="col-6">
+                                                <div class="p-3 border rounded-3 text-center upi-option cursor-pointer position-relative overflow-hidden" onclick="selectUpi(this)">
+                                                    <span class="iconify text-warning mb-1" data-icon="logos:amazon-pay" style="font-size: 2rem;"></span>
+                                                    <div class="small fw-medium">Amazon</div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="mb-3">
+                                        <label class="form-label fw-bold small text-muted">OR ENTER UPI ID</label>
+                                        <div class="input-group">
+                                            <input type="text" class="form-control border-end-0" placeholder="username@upi">
+                                            <span class="input-group-text bg-white border-start-0"><span class="iconify" data-icon="fluent:at-sign-24-regular"></span></span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary w-100 py-3 rounded-3 shadow-sm" id="pay-btn">
+                                <span id="btn-text">Pay ₹{{ reservation.total_price }}</span>
+                                <span id="btn-spinner" class="spinner-border spinner-border-sm d-none" role="status"></span>
+                            </button>
+                            
+                            <div class="text-center mt-3">
+                                <small class="text-muted d-flex align-items-center justify-content-center">
+                                    <span class="iconify me-1 text-success" data-icon="fluent:lock-closed-16-filled"></span>
+                                    256-bit SSL Encrypted Payment
+                                </small>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<style>
+    .cursor-pointer { cursor: pointer; }
+    .upi-option { transition: all 0.2s; }
+    .upi-option:hover { transform: translateY(-2px); box-shadow: 0 4px 6px rgba(0,0,0,0.1); border-color: #0d6efd !important; }
+    .upi-option.selected { background-color: #e7f1ff; border-color: #0d6efd !important; }
+</style>
+<script>
+    function selectUpi(element) {
+        // Deselect all
+        document.querySelectorAll('.upi-option').forEach(el => el.classList.remove('selected'));
+        // Select clicked
+        element.classList.add('selected');
+    }
+
+    document.getElementById('payment-form').addEventListener('submit', function(e) {
+        // Prevent immediate submission to show spinner
+        const btn = document.getElementById('pay-btn');
+        const text = document.getElementById('btn-text');
+        const spinner = document.getElementById('btn-spinner');
+        
+        btn.disabled = true;
+        text.innerText = 'Processing...';
+        spinner.classList.remove('d-none');
+        
+        // Let it submit normally after a tiny UI update
+    });
+</script>
+{% endblock %}

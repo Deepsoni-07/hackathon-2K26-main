@@ -1,0 +1,271 @@
+{% extends 'base.html' %}
+
+{% block title %}Add Parking Space - SmartPark{% endblock %}
+
+{% block content %}
+<div class="container" style="margin-top: 2rem;">
+    <div class="content fade-in" style="max-width: 800px; margin: 2rem auto;">
+        <div class="text-center mb-5">
+            <h1 class="h2 fw-bold mb-2">List Your Parking Space</h1>
+            <p class="text-muted">Earn money by sharing your private parking space!</p>
+        </div>
+        
+        <div class="card shadow-lg border-0 rounded-4">
+            <div class="card-body p-4 p-md-5">
+                <form method="POST" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    
+                    <h5 class="mb-4 d-flex align-items-center">
+                        <span class="iconify me-2 text-primary" data-icon="fluent:building-retail-24-filled"></span> Space Details
+                    </h5>
+                    
+                    <div class="mb-3">
+                        <label for="name" class="form-label fw-bold small text-muted">SPACE NAME</label>
+                        <input type="text" class="form-control" id="name" name="name" placeholder="e.g., My Home Parking - Andheri West" required>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label for="address" class="form-label fw-bold small text-muted">ADDRESS</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-end-0"><span class="iconify" data-icon="fluent:location-24-regular"></span></span>
+                            <textarea class="form-control border-start-0 ps-0" id="address" name="address" rows="2" placeholder="Full address of the parking spot" required></textarea>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label for="na_land_cert" class="form-label fw-bold small text-muted">NON-AGRICULTURAL LAND CERTIFICATE (PDF)</label>
+                        <div class="input-group">
+                             <span class="input-group-text bg-light border-end-0"><span class="iconify" data-icon="fluent:document-pdf-24-regular"></span></span>
+                             <input type="file" class="form-control border-start-0 ps-0" id="na_land_cert" name="na_land_cert" accept=".pdf" required>
+                        </div>
+                        <div class="form-text small text-muted">Upload a valid NA Land Certificate to verify your property ownership.</div>
+                    </div>
+                    
+                    <h5 class="mb-4 mt-5 d-flex align-items-center">
+                        <span class="iconify me-2 text-primary" data-icon="fluent:map-24-filled"></span> Location Coordinates
+                    </h5>
+                    <div class="alert alert-info border-0 d-flex align-items-center mb-3">
+                        <span class="iconify me-2" data-icon="fluent:info-24-regular" style="font-size: 1.5rem;"></span>
+                        <small>📍 You can either enter coordinates manually below OR click on the map to select your location!</small>
+                    </div>
+                    
+                    <!-- Interactive Map for Location Selection -->
+                    <div class="card mb-4 border-success">
+                        <div class="card-header bg-success bg-opacity-10 border-success">
+                            <h6 class="mb-0 text-success fw-bold">
+                                <span class="iconify me-2" data-icon="fluent:map-24-filled"></span>
+                                Click on Map to Select Location
+                            </h6>
+                        </div>
+                        <div class="card-body p-0">
+                            <div id="location-picker-map" style="height: 400px; width: 100%;"></div>
+                        </div>
+                        <div class="card-footer bg-light">
+                            <small class="text-muted">
+                                <span class="iconify me-1" data-icon="fluent:info-16-regular"></span>
+                                Click anywhere on the map to set your parking location. The coordinates will be filled automatically.
+                            </small>
+                        </div>
+                    </div>
+                    
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label for="latitude" class="form-label fw-bold small text-muted">LATITUDE</label>
+                            <input type="number" step="0.000001" class="form-control" id="latitude" name="latitude" placeholder="e.g., 19.076090" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="longitude" class="form-label fw-bold small text-muted">LONGITUDE</label>
+                            <input type="number" step="0.000001" class="form-control" id="longitude" name="longitude" placeholder="e.g., 72.877426" required>
+                        </div>
+                    </div>
+                    
+                    <h5 class="mb-4 mt-5 d-flex align-items-center">
+                        <span class="iconify me-2 text-primary" data-icon="fluent:money-24-filled"></span> Capacity & Pricing
+                    </h5>
+                    
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-4">
+                            <label for="num_floors" class="form-label fw-bold small text-muted">NUMBER OF FLOORS</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light border-end-0"><span class="iconify" data-icon="fluent:layers-24-regular"></span></span>
+                                <input type="number" class="form-control border-start-0 ps-0" id="num_floors" name="num_floors" min="1" value="1" required>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="rows_per_floor" class="form-label fw-bold small text-muted">ROWS PER FLOOR</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light border-end-0"><span class="iconify" data-icon="fluent:grid-24-regular"></span></span>
+                                <input type="number" class="form-control border-start-0 ps-0" id="rows_per_floor" name="rows_per_floor" min="3" max="20" value="5" required>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="cols_per_floor" class="form-label fw-bold small text-muted">COLUMNS PER FLOOR</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light border-end-0"><span class="iconify" data-icon="fluent:table-24-regular"></span></span>
+                                <input type="number" class="form-control border-start-0 ps-0" id="cols_per_floor" name="cols_per_floor" min="3" max="20" value="5" required>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-12">
+                            <label for="price_per_hour" class="form-label fw-bold small text-muted">PRICE PER HOUR (INR)</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light border-end-0"><span class="iconify" data-icon="fluent:currency-dollar-rupee-24-regular"></span></span>
+                                <input type="number" step="0.01" class="form-control border-start-0 ps-0" id="price_per_hour" name="price_per_hour" min="0" required placeholder="50">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <div class="form-check form-switch p-3 bg-light rounded-3">
+                            <input class="form-check-input ms-0 me-3" type="checkbox" name="has_ev_charging" id="has_ev_charging" role="switch">
+                            <label class="form-check-label fw-medium d-flex align-items-center" for="has_ev_charging">
+                                <span class="iconify me-2 text-warning" data-icon="fluent:flash-16-filled"></span>
+                                Has EV Charging Facility
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="alert alert-success border-0 mb-4">
+                        <p class="mb-0 small"><strong>💡 Pro Tip:</strong> Check nearby parking rates. Competitive pricing attracts more bookings!</p>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary w-100 py-3 rounded-3 shadow-md fw-bold">
+                        Publish Listing <span class="iconify ms-1" data-icon="fluent:checkmark-circle-24-filled"></span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Initialize map centered on Mumbai (default location)
+    const map = L.map('location-picker-map').setView([19.0760, 72.8777], 12);
+    
+    // Add OpenStreetMap tiles
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap contributors',
+        maxZoom: 19
+    }).addTo(map);
+    
+    // Marker for selected location
+    let marker = null;
+    
+    // Handle map click
+    map.on('click', function(e) {
+        const lat = e.latlng.lat.toFixed(6);
+        const lng = e.latlng.lng.toFixed(6);
+        
+        // Update input fields
+        document.getElementById('latitude').value = lat;
+        document.getElementById('longitude').value = lng;
+        
+        // Remove old marker if exists
+        if (marker) {
+            map.removeLayer(marker);
+        }
+        
+        // Add new marker
+        marker = L.marker([lat, lng]).addTo(map)
+            .bindPopup(`<strong>Selected Location</strong><br>Lat: ${lat}<br>Lng: ${lng}`)
+            .openPopup();
+    });
+    
+    // Update marker when coordinates are manually entered
+    document.getElementById('latitude').addEventListener('change', updateMarkerFromInputs);
+    document.getElementById('longitude').addEventListener('change', updateMarkerFromInputs);
+    
+    function updateMarkerFromInputs() {
+        const lat = parseFloat(document.getElementById('latitude').value);
+        const lng = parseFloat(document.getElementById('longitude').value);
+        
+        if (!isNaN(lat) && !isNaN(lng)) {
+            // Remove old marker
+            if (marker) {
+                map.removeLayer(marker);
+            }
+            
+            // Add new marker and center map
+            marker = L.marker([lat, lng]).addTo(map)
+                .bindPopup(`<strong>Selected Location</strong><br>Lat: ${lat.toFixed(6)}<br>Lng: ${lng.toFixed(6)}`)
+                .openPopup();
+            
+            map.setView([lat, lng], 15);
+        }
+    }
+    
+    // Sanitize coordinate input - extract only numbers from text like "72.87673 ° E"
+    function sanitizeCoordinate(value) {
+        // Remove everything except numbers, decimal point, and minus sign
+        let cleaned = value.replace(/[^\d.-]/g, '');
+        
+        // Handle multiple decimal points - keep only the first one
+        const parts = cleaned.split('.');
+        if (parts.length > 2) {
+            cleaned = parts[0] + '.' + parts.slice(1).join('');
+        }
+        
+        return cleaned;
+    }
+    
+    // Add input sanitization to latitude and longitude fields
+    document.getElementById('latitude').addEventListener('input', function(e) {
+        const sanitized = sanitizeCoordinate(e.target.value);
+        if (sanitized !== e.target.value) {
+            e.target.value = sanitized;
+        }
+    });
+    
+    document.getElementById('longitude').addEventListener('input', function(e) {
+        const sanitized = sanitizeCoordinate(e.target.value);
+        if (sanitized !== e.target.value) {
+            e.target.value = sanitized;
+        }
+    });
+    
+    // Add current location marker
+    if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+            function(position) {
+                const userLat = position.coords.latitude;
+                const userLng = position.coords.longitude;
+                
+                // Add blue circle marker for current location
+                const currentLocationMarker = L.circleMarker([userLat, userLng], {
+                    color: '#4285F4',
+                    fillColor: '#4285F4',
+                    fillOpacity: 0.8,
+                    radius: 8,
+                    weight: 3
+                }).addTo(map);
+                
+                currentLocationMarker.bindPopup('<strong>📍 Your Current Location</strong>');
+                
+                // Center map on user location
+                map.setView([userLat, userLng], 15, { animate: true });
+
+                // Add accuracy circle
+                L.circle([userLat, userLng], {
+                    radius: position.coords.accuracy,
+                    color: '#4285F4',
+                    fillColor: '#4285F4',
+                    fillOpacity: 0.1,
+                    weight: 1
+                }).addTo(map);
+            },
+            function(error) {
+                console.log('Geolocation not available');
+            },
+            {
+                enableHighAccuracy: true,
+                timeout: 5000,
+                maximumAge: 0
+            }
+        );
+    }
+</script>
+{% endblock %}

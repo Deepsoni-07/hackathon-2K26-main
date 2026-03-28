@@ -1,0 +1,147 @@
+{% extends 'base.html' %}
+
+{% block title %}Admin Dashboard - SmartPark{% endblock %}
+
+{% block content %}
+<div class="container" style="margin-top: 2rem;">
+    <div class="content">
+        <h1>Admin Dashboard 🛡️</h1>
+        <p class="text-muted">Welcome back, {{ user.username }}!</p>
+        
+        <!-- Stats Overview -->
+        <div class="dashboard-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; margin-top: 2rem;">
+            <div class="stat-card" style="background: linear-gradient(135deg, #3b82f6, #2563eb);">
+                <h3>{{ stats.total_users }}</h3>
+                <p>👥 Total Users</p>
+            </div>
+            <div class="stat-card" style="background: linear-gradient(135deg, #10b981, #059669);">
+                <h3>{{ stats.total_spaces }}</h3>
+                <p>🅿️ Active Spaces</p>
+            </div>
+            <div class="stat-card" style="background: linear-gradient(135deg, #f59e0b, #d97706);">
+                <h3>{{ stats.pending_reports }}</h3>
+                <p>⚠️ Pending Reports</p>
+            </div>
+            <div class="stat-card" style="background: linear-gradient(135deg, #8b5cf6, #7c3aed);">
+                <h3>{{ stats.today_bookings }}</h3>
+                <p>📅 Bookings Today</p>
+            </div>
+        </div>
+
+        <!-- Pending Reports Section -->
+        <h2 style="margin-top: 3rem; margin-bottom: 1.5rem;">🚨 Recent Reports</h2>
+        {% if pending_reports %}
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Reporter</th>
+                        <th>Parking Space</th>
+                        <th>Reason</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for report in pending_reports %}
+                    <tr>
+                        <td>{{ report.created_at|date:"M d, H:i" }}</td>
+                        <td>{{ report.user.username }}</td>
+                        <td>
+                            <a href="{% url 'parking_detail' report.parking_space.id %}">{{ report.parking_space.name }}</a>
+                        </td>
+                        <td>{{ report.comment|truncatechars:50 }}</td>
+                        <td>
+                            <a href="{% url 'process_report' report.id %}" class="btn btn-danger" style="padding: 5px 15px; font-size: 0.85rem;">Process</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+
+        <!-- No Parking Zone Ads -->
+        <h2 style="margin-top: 3rem; margin-bottom: 1.5rem;">📢 No Parking Zone Ads</h2>
+        {% if ad_zones %}
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Location</th>
+                        <th>Description</th>
+                        <th>QR Code</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for ad in ad_zones %}
+                    <tr>
+                        <td>{{ ad.created_at|date:"M d, Y" }}</td>
+                        <td><strong>{{ ad.location_name }}</strong></td>
+                        <td>{{ ad.description|truncatechars:30 }}</td>
+                        <td>
+                            {% if ad.qr_code %}
+                            <img src="{{ ad.qr_code.url }}" alt="QR" width="50" height="50" style="border-radius: 4px; border: 1px solid #eee;">
+                            {% else %}
+                            <span class="text-muted">No QR</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if ad.qr_code %}
+                            <button onclick="printQR('{{ ad.qr_code.url }}', '{{ ad.location_name|escapejs }}')" class="btn btn-outline-primary" style="padding: 5px 15px; font-size: 0.85rem;">
+                                <span class="iconify" data-icon="fluent:print-24-filled"></span> Print
+                            </button>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="alert alert-info">
+            <p>ℹ️ No ads generated yet. Use the "Generate Ad QR" quick action below.</p>
+        </div>
+        {% endif %}
+
+        <!-- Quick Links -->
+        <h2 style="margin-top: 3rem; margin-bottom: 1.5rem;">⚡ Quick Actions</h2>
+        <div class="card-grid">
+            <div class="card">
+                <h3>Manage Data</h3>
+                <p>Access the full database management interface.</p>
+                <a href="/admin/" class="btn btn-secondary" style="margin-top: 1rem;">Go to Django Admin</a>
+            </div>
+            <div class="card">
+                <h3>QR Codes</h3>
+                <p>Generate and manage No Parking Zones.</p>
+                <a href="{% url 'create_ad_qr' %}" class="btn btn-primary" style="margin-top: 1rem;">Generate Ad QR</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function printQR(url, title) {
+    const printWindow = window.open('', '', 'height=600,width=800');
+    printWindow.document.write('<html><head><title>Print QR - ' + title + '</title>');
+    printWindow.document.write('<style>body { font-family: sans-serif; text-align: center; padding: 50px; } img { max-width: 100%; height: auto; border: 2px solid #000; padding: 10px; } h1 { margin-bottom: 5px; } p { color: #666; }</style>');
+    printWindow.document.write('</head><body>');
+    printWindow.document.write('<h1>NO PARKING - SCAN FOR PARKING</h1>');
+    printWindow.document.write('<p>' + title + '</p>');
+    printWindow.document.write('<img src="' + url + '">');
+    printWindow.document.write('<p>Scan using SmartPark App to find nearby parking spots.</p>');
+    printWindow.document.write('</body></html>');
+    printWindow.document.close();
+    printWindow.focus();
+    setTimeout(() => {
+        printWindow.print();
+        printWindow.close();
+    }, 500);
+}
+</script>
+{% endblock %}

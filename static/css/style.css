@@ -1,0 +1,724 @@
+/* Global Styles */
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap');
+
+:root {
+    /* Parrot Green Palette - VIBRANT */
+    --primary: #00E676;
+    /* Bright Parrot Green */
+    --primary-dark: #00C853;
+    /* Deep Green */
+    --primary-light: #69F0AE;
+    /* Light Neon Green */
+    --accent: #2962FF;
+    /* Deep Blue Accent */
+
+    --dark: #111827;
+    --text-muted: #4B5563;
+    --light: #F3F8F4;
+    /* Minty White */
+    --white: #FFFFFF;
+
+    --gradient-primary: linear-gradient(135deg, #00E676 0%, #00C853 100%);
+    --gradient-hover: linear-gradient(135deg, #69F0AE 0%, #00E676 100%);
+    --gradient-hero: linear-gradient(135deg, #00C853 0%, #00E676 50%, #69F0AE 100%);
+
+    --shadow-sm: 0 2px 4px rgba(0, 230, 118, 0.1);
+    --shadow: 0 4px 12px rgba(0, 200, 83, 0.15);
+    --shadow-lg: 0 10px 25px rgba(0, 200, 83, 0.25);
+    --shadow-glow: 0 0 20px rgba(0, 230, 118, 0.4);
+
+    --radius: 20px;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Outfit', sans-serif;
+    line-height: 1.6;
+    color: var(--dark);
+    background-color: #F0F7F4;
+    /* Very subtle green tint */
+    min-height: 100vh;
+    overflow-x: hidden;
+}
+
+/* Override Bootstrap's text-primary to use our green theme */
+.text-primary {
+    color: var(--primary) !important;
+}
+
+/* Modern Car Parking Loader */
+#loader-wrapper {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(135deg, #F0F7F4 0%, #E8F5E9 100%);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 9999;
+    transition: opacity 0.5s ease-out;
+}
+
+.loader {
+    position: relative;
+    width: 200px;
+    height: 100px;
+}
+
+/* Parking Spot */
+.loader::before {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 80px;
+    height: 60px;
+    border: 3px dashed var(--primary);
+    border-radius: 8px;
+    background: rgba(0, 230, 118, 0.05);
+}
+
+/* Animated Car */
+.loader::after {
+    content: '🚗';
+    position: absolute;
+    font-size: 2.5rem;
+    bottom: 10px;
+    animation: parkCar 2s cubic-bezier(0.68, -0.55, 0.265, 1.55) infinite;
+    filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.2));
+}
+
+@keyframes parkCar {
+    0% {
+        left: -50px;
+        transform: rotate(0deg) scale(0.8);
+        opacity: 0;
+    }
+
+    30% {
+        opacity: 1;
+        transform: rotate(0deg) scale(1);
+    }
+
+    60% {
+        left: 50%;
+        transform: translateX(-50%) rotate(0deg) scale(1);
+    }
+
+    70% {
+        transform: translateX(-50%) rotate(-5deg) scale(1.05);
+    }
+
+    80% {
+        transform: translateX(-50%) rotate(5deg) scale(0.95);
+    }
+
+    100% {
+        left: 50%;
+        transform: translateX(-50%) rotate(0deg) scale(1);
+        opacity: 1;
+    }
+}
+
+/* Loading Text */
+#loader-wrapper::after {
+    content: 'Finding your perfect spot...';
+    position: absolute;
+    bottom: 35%;
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--primary-dark);
+    animation: fadeText 2s ease-in-out infinite;
+    letter-spacing: 0.5px;
+}
+
+@keyframes fadeText {
+
+    0%,
+    100% {
+        opacity: 0.4;
+    }
+
+    50% {
+        opacity: 1;
+    }
+}
+
+/* Decorative Dots */
+#loader-wrapper::before {
+    content: '';
+    position: absolute;
+    bottom: calc(35% - 40px);
+    width: 8px;
+    height: 8px;
+    background: var(--primary);
+    border-radius: 50%;
+    box-shadow:
+        20px 0 0 var(--primary),
+        40px 0 0 var(--primary);
+    animation: dotPulse 1.5s ease-in-out infinite;
+}
+
+@keyframes dotPulse {
+
+    0%,
+    100% {
+        opacity: 0.3;
+    }
+
+    50% {
+        opacity: 1;
+        transform: scale(1.2);
+    }
+}
+
+/* Hero Section - Beautiful & Centered */
+.hero {
+    background: var(--gradient-hero);
+    padding: 8rem 0 6rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+}
+
+.hero::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background:
+        radial-gradient(circle at 20% 50%, rgba(105, 240, 174, 0.3) 0%, transparent 50%),
+        radial-gradient(circle at 80% 50%, rgba(0, 200, 83, 0.3) 0%, transparent 50%);
+    pointer-events: none;
+}
+
+.hero .container {
+    position: relative;
+    z-index: 1;
+}
+
+.hero h1 {
+    font-size: 4rem;
+    font-weight: 800;
+    background: linear-gradient(135deg, #FFFFFF 0%, rgba(255, 255, 255, 0.9) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 1.5rem;
+    line-height: 1.2;
+    letter-spacing: -1px;
+    text-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+}
+
+.hero-subtitle {
+    font-size: 1.25rem;
+    color: rgba(255, 255, 255, 0.95);
+    font-weight: 500;
+    margin-bottom: 0;
+    letter-spacing: 0.5px;
+}
+
+/* Hero Search Box - Stronger Selectors for Specificity */
+
+.hero .search-box {
+    background: rgba(255, 255, 255, 0.2);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    padding: 8px;
+    border-radius: 50px;
+    display: flex;
+    gap: 10px;
+    max-width: 600px;
+    margin: 2.5rem auto 0;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+}
+
+/* Ensure input overrides any browser defaults */
+.hero .search-box input[type="text"] {
+    background: transparent !important;
+    border: none !important;
+    color: white !important;
+    flex-grow: 1;
+    padding: 0 1.5rem;
+    outline: none !important;
+    font-size: 1.1rem;
+    box-shadow: none !important;
+}
+
+.hero .search-box input::placeholder {
+    color: rgba(255, 255, 255, 0.75);
+    font-weight: 500;
+}
+
+.hero .search-box button {
+    background: var(--white);
+    color: var(--primary);
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    border: none;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    /* Prevent button squishing */
+}
+
+.hero .search-box button:hover {
+    transform: scale(1.1);
+    box-shadow: 0 0 20px rgba(0, 230, 118, 0.6);
+    background: var(--primary);
+    color: white;
+}
+
+.hero .search-box button .iconify {
+    font-size: 1.3rem;
+}
+
+/* Modern Navigation - Glassmorphism & Alignment */
+nav {
+    background: rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    padding: 1rem 0;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    border-bottom: 1px solid rgba(0, 230, 118, 0.1);
+}
+
+nav .container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.logo {
+    font-size: 1.6rem;
+    font-weight: 800;
+    color: var(--primary-dark);
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    letter-spacing: -0.5px;
+}
+
+.nav-links {
+    list-style: none;
+    display: flex;
+    gap: 2rem;
+    margin: 0;
+    align-items: center;
+}
+
+.nav-links a {
+    color: var(--dark);
+    font-weight: 600;
+    text-decoration: none !important;
+    /* Force no underline */
+    transition: all 0.3s;
+    font-size: 0.95rem;
+    position: relative;
+}
+
+.nav-links a::after {
+    content: '';
+    position: absolute;
+    width: 0;
+    height: 2px;
+    bottom: -4px;
+    left: 0;
+    background-color: var(--primary);
+    transition: width 0.3s ease;
+}
+
+.nav-links a:hover {
+    color: var(--primary);
+    text-shadow: none;
+}
+
+.nav-links a:hover::after {
+    width: 100%;
+}
+
+/* Inputs with Polish */
+.form-control,
+.form-select {
+    border-radius: 12px;
+    padding: 0.9rem 1.2rem;
+    border: 2px solid #E5E7EB;
+    background-color: #F9FAFB;
+    transition: all 0.3s;
+}
+
+.form-control:focus,
+.form-select:focus {
+    border-color: var(--primary);
+    background-color: var(--white);
+    box-shadow: 0 0 0 5px rgba(0, 230, 118, 0.15);
+}
+
+.input-group-text {
+    border: 2px solid #E5E7EB;
+    border-right: none;
+    background: #F9FAFB;
+    color: var(--text-muted);
+    padding: 0 1.2rem;
+}
+
+.input-group .form-control {
+    border-left: none;
+}
+
+.input-group .form-control:focus {
+    border-color: #E5E7EB;
+    box-shadow: none;
+    border-bottom-color: var(--primary);
+}
+
+/* Badge Styling */
+.badge {
+    padding: 0.6em 1.2em;
+    border-radius: 30px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+}
+
+.badge-success {
+    background: #D1F2EB;
+    color: #0E6251;
+    border: 1px solid #A2D9CE;
+}
+
+/* Dashboard Table */
+.table thead th {
+    background-color: #F0F9F4;
+    color: var(--text-muted);
+    font-weight: 700;
+    text-transform: uppercase;
+    font-size: 0.8rem;
+    letter-spacing: 1px;
+    border-bottom: 2px solid rgba(0, 230, 118, 0.2);
+}
+
+.table-hover tbody tr:hover {
+    background-color: #F0FDF4;
+    transform: scale(1.005);
+    transition: 0.2s;
+}
+
+/* Parking Cards - Modern & Compact */
+.parking-card {
+    border: 2px solid rgba(0, 230, 118, 0.1);
+    border-radius: 16px;
+    transition: all 0.3s ease;
+    background: white;
+    overflow: hidden;
+}
+
+.parking-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 24px rgba(0, 200, 83, 0.15);
+    border-color: var(--primary);
+}
+
+.price-tag {
+    background: var(--gradient-primary);
+    color: white;
+    padding: 0.5rem 1rem;
+    border-radius: 12px;
+    font-weight: 700;
+    font-size: 1.1rem;
+    box-shadow: 0 4px 12px rgba(0, 230, 118, 0.3);
+    white-space: nowrap;
+}
+
+.availability-bar .progress {
+    background-color: #E5E7EB;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.availability-bar .progress-bar {
+    background: var(--gradient-primary);
+    transition: width 0.6s ease;
+}
+
+.badges-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.badge-custom {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.4rem 0.9rem;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    transition: all 0.2s;
+}
+
+.badge-info {
+    background: #E0F2FE;
+    color: #0369A1;
+    border: 1px solid #BAE6FD;
+}
+
+.badge-ev {
+    background: #FEF3C7;
+    color: #92400E;
+    border: 1px solid #FDE68A;
+}
+
+.badge-available {
+    background: #D1FAE5;
+    color: #065F46;
+    border: 1px solid #A7F3D0;
+}
+
+.badge-full {
+    background: #FEE2E2;
+    color: #991B1B;
+    border: 1px solid #FECACA;
+}
+
+.btn-parking {
+    background: var(--gradient-primary);
+    border: none;
+    padding: 0.85rem 1.5rem;
+    font-weight: 600;
+    border-radius: 12px;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 12px rgba(0, 230, 118, 0.25);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+}
+
+.btn-parking:hover {
+    background: var(--gradient-hover);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(0, 230, 118, 0.35);
+}
+
+.btn-success {
+    background: var(--gradient-primary);
+    border: none;
+    box-shadow: 0 4px 12px rgba(0, 230, 118, 0.25);
+}
+
+.btn-success:hover {
+    background: var(--gradient-hover);
+    box-shadow: 0 8px 20px rgba(0, 230, 118, 0.35);
+}
+/* Map Styling - Critical for Leaflet */
+#map {
+    height: 400px;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    border: 2px solid var(--primary);
+    z-index: 1;
+}
+
+/* Override Bootstrap's btn-primary to use our green theme */
+.btn-primary {
+    background: var(--gradient-primary) !important;
+    border: none !important;
+    box-shadow: 0 4px 12px rgba(0, 230, 118, 0.25) !important;
+    color: white !important;
+}
+
+.btn-primary:hover {
+    background: var(--gradient-hover) !important;
+    box-shadow: 0 8px 20px rgba(0, 230, 118, 0.35) !important;
+    transform: translateY(-2px);
+}
+
+/* Booking Card Enhancements */
+.card.parking-card {
+    transition: all 0.3s ease;
+}
+
+.card.parking-card .card-body {
+    padding: 2rem !important;
+}
+
+.card.parking-card h3, .card.parking-card h5 {
+    font-weight: 700;
+    color: var(--dark);
+}
+
+/* Better spacing for booking card */
+.card.parking-card h3,
+.card.parking-card h5 {
+    margin-bottom: 1.5rem !important;
+}
+
+.card.parking-card .btn {
+    margin-top: 0.5rem;
+    margin-bottom: 1rem;
+    padding: 0.9rem 1.5rem;
+}
+
+.card.parking-card .border-top {
+    margin-top: 1.5rem !important;
+    padding-top: 1.5rem !important;
+}
+
+/* Increase card corner roundness */
+.card {
+    border-radius: 1.5rem !important;
+}
+
+.card-header {
+    border-top-left-radius: 1.5rem !important;
+    border-top-right-radius: 1.5rem !important;
+}
+
+.card-footer {
+    border-bottom-left-radius: 1.5rem !important;
+    border-bottom-right-radius: 1.5rem !important;
+}
+
+/* Increase card body padding for better spacing */
+.card-body {
+    padding: 2rem !important;
+}
+
+/* Add top spacing to card headings */
+.card h3 {
+    margin-top: 1rem !important;
+}
+
+/* Style alert-success with light green and rounded corners */
+.alert-success {
+    background-color: #bef5cb !important;
+    border-color: #9ef0b1 !important;
+    color: #155724 !important;
+    border-radius: 1rem !important;
+}
+
+
+
+/* Style alert-info with rounded corners */
+.alert-info {
+    border-radius: 1rem !important;
+}
+
+/* Holographic Card Effect */
+.holographic-card {
+    position: relative;
+    overflow: hidden;
+    transition: all 0.5s ease;
+    z-index: 1;
+}
+
+.holographic-card > * {
+    position: relative;
+    z-index: 2;
+}
+
+.holographic-card::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: linear-gradient(0deg, transparent, transparent 30%, rgba(0, 230, 118, 0.4));
+    transform: rotate(-45deg);
+    transition: all 0.5s ease;
+    opacity: 0;
+    z-index: 1;
+    pointer-events: none;
+}
+
+.holographic-card:hover {
+    transform: scale(1.05);
+    box-shadow: 0 0 25px rgba(0, 230, 118, 0.6) !important;
+}
+
+.holographic-card:hover::before {
+    opacity: 1;
+    transform: rotate(-45deg) translateY(100%);
+}
+
+/* Custom Filter Button Styles */
+.filter-btn {
+    background-color: #e8f5e9 !important; /* Light green background */
+    border-color: var(--primary) !important;
+    color: #1b5e20 !important; /* Dark green text */
+    font-weight: 500;
+    transition: all 0.3s ease;
+}
+
+.filter-btn:hover, .filter-btn.active {
+    background-color: var(--primary) !important;
+    color: white !important;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 6px rgba(0, 230, 118, 0.2);
+}
+
+/* Dashboard Status Badges */
+.badge-success {
+    background-color: #d1e7dd;
+    color: #0f5132;
+    padding: 0.5em 1em;
+    border-radius: 50rem; /* Circular/Pill shape */
+    font-weight: 500;
+}
+
+.badge-warning {
+    background-color: #fff3cd;
+    color: #664d03;
+    padding: 0.5em 1em;
+    border-radius: 50rem; /* Circular/Pill shape */
+    font-weight: 500;
+}
+
+.badge-danger {
+    background-color: #f8d7da;
+    color: #842029;
+    padding: 0.5em 1em;
+    border-radius: 50rem; /* Circular/Pill shape */
+    font-weight: 500;
+}
+
+.badge-info {
+    background-color: #cff4fc;
+    color: #055160;
+    padding: 0.5em 1em;
+    border-radius: 50rem; /* Circular/Pill shape */
+    font-weight: 500;
+}
+
+
+/* Hover Lift Effect for Cards */
+.hover-lift {
+    transition: transform 0.3s ease, box-shadow 0.3s ease !important;
+}
+
+.hover-lift:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 12px 24px rgba(0, 200, 83, 0.2) !important;
+}

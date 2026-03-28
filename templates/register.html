@@ -1,0 +1,187 @@
+{% extends 'base.html' %}
+
+{% block title %}Register - SmartPark{% endblock %}
+
+{% block content %}
+<div class="container" style="margin-top: 2rem;">
+    <div class="content fade-in" style="max-width: 700px; margin: 2rem auto;">
+        <div class="text-center mb-5">
+            <h1 class="h2 fw-bold mb-2">Create Your Account</h1>
+            <p class="text-muted">Join the smart parking revolution</p>
+        </div>
+        
+        <div class="card shadow-lg border-0 rounded-4">
+            <div class="card-body p-4 p-md-5">
+                <form method="POST" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label for="username" class="form-label fw-bold small text-muted">USERNAME</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light border-end-0"><span class="iconify" data-icon="fluent:person-24-regular"></span></span>
+                                <input type="text" class="form-control border-start-0 ps-0 bg-light" id="username" name="username" required placeholder="Choose username">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="email" class="form-label fw-bold small text-muted">EMAIL</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light border-end-0"><span class="iconify" data-icon="fluent:mail-24-regular"></span></span>
+                                <input type="email" class="form-control border-start-0 ps-0 bg-light" id="email" name="email" required placeholder="name@example.com">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label for="password" class="form-label fw-bold small text-muted">PASSWORD</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light border-end-0"><span class="iconify" data-icon="fluent:lock-closed-24-regular"></span></span>
+                                <input type="password" class="form-control border-start-0 ps-0 bg-light" id="password" name="password" required placeholder="Create password">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="phone" class="form-label fw-bold small text-muted">PHONE</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light border-end-0"><span class="iconify" data-icon="fluent:phone-24-regular"></span></span>
+                                <input type="tel" class="form-control border-start-0 ps-0 bg-light" id="phone" name="phone" placeholder="+91 98765 43210">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label for="role" class="form-label fw-bold small text-muted">I AM A...</label>
+                        <select class="form-select bg-light" id="role" name="role" onchange="toggleOwnerFields()">
+                            <option value="driver">Driver (Looking for parking)</option>
+                            <option value="owner">Parking Space Owner (P2P)</option>
+                        </select>
+                    </div>
+                    
+                    <div id="driver_fields" class="bg-light p-4 rounded-3 mb-4">
+                        <h5 class="mb-3 d-flex align-items-center">
+                            <span class="iconify me-2 text-primary" data-icon="fluent:vehicle-car-24-filled"></span> Vehicle Details
+                        </h5>
+                        
+                        <div class="mb-3">
+                            <label for="driver_license" class="form-label">Driver License (Image)</label>
+                            <input type="file" class="form-control" id="driver_license" name="driver_license" accept="image/*">
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="vehicle_number" class="form-label">Vehicle Number</label>
+                            <input type="text" class="form-control" id="vehicle_number" name="vehicle_number" placeholder="e.g., MH01AB1234">
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="vehicle_type" class="form-label">Vehicle Type</label>
+                            <select class="form-select" id="vehicle_type" name="vehicle_type">
+                                <option value="">Select...</option>
+                                <option value="two_wheeler">Two Wheeler</option>
+                                <option value="four_wheeler">Four Wheeler</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="rc_book" class="form-label">RC Book (PDF)</label>
+                            <input type="file" class="form-control" id="rc_book" name="rc_book" accept=".pdf">
+                        </div>
+                        
+                        <div class="form-check form-switch mb-2">
+                            <input class="form-check-input" type="checkbox" name="is_ev" id="is_ev" role="switch">
+                            <label class="form-check-label d-flex align-items-center" for="is_ev">
+                                <span class="iconify text-warning me-2" data-icon="fluent:flash-16-filled"></span> My vehicle is Electric (EV)
+                            </label>
+                            <small class="d-block text-muted ms-4 mt-1">Earn 10 carbon credits per booking!</small>
+                        </div>
+                        
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" name="is_bs6" id="is_bs6" role="switch">
+                            <label class="form-check-label d-flex align-items-center" for="is_bs6">
+                                <span class="iconify text-success me-2" data-icon="fluent:leaf-one-16-filled"></span> My vehicle is BS-VI compliant
+                            </label>
+                            <small class="d-block text-muted ms-4 mt-1">Earn 5 carbon credits per booking!</small>
+                        </div>
+                    </div>
+                    
+                    <div id="additional_vehicles"></div>
+                    
+                    <div class="mb-4">
+                        <button type="button" class="btn btn-outline-secondary w-100" onclick="addVehicleField()">
+                            <span class="iconify me-2" data-icon="fluent:add-circle-24-regular"></span> Add Another Vehicle
+                        </button>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary w-100 py-3 rounded-3 shadow-md fw-bold">
+                        Create Account <span class="iconify ms-1" data-icon="fluent:arrow-right-24-filled"></span>
+                    </button>
+                </form>
+            </div>
+        </div>
+        
+        <p class="text-center mt-4 text-muted">
+            Already have an account? <a href="{% url 'login' %}" class="fw-bold text-decoration-none">Login here</a>
+        </p>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function toggleOwnerFields() {
+        const role = document.getElementById('role').value;
+        const driverFields = document.getElementById('driver_fields');
+        driverFields.style.display = role === 'driver' ? 'block' : 'none';
+    }
+    
+    let vehicleCount = 0;
+    
+    function addVehicleField() {
+        vehicleCount++;
+        const container = document.getElementById('additional_vehicles');
+        
+        const html = `
+        <div class="bg-light p-4 rounded-3 mb-4 position-relative border-top vehicle-entry">
+            <button type="button" class="btn-close position-absolute top-0 end-0 m-3" onclick="this.parentElement.remove()"></button>
+            <h5 class="mb-3 d-flex align-items-center text-muted">
+                <span class="iconify me-2" data-icon="fluent:vehicle-car-24-regular"></span> Vehicle #${vehicleCount + 1}
+            </h5>
+            
+            <div class="mb-3">
+                <label class="form-label">Vehicle Number</label>
+                <input type="text" class="form-control" name="vehicle_number_${vehicleCount}" placeholder="e.g., MH01AB1234" required>
+            </div>
+            
+            <div class="mb-3">
+                <label class="form-label">Vehicle Type</label>
+                <select class="form-select" name="vehicle_type_${vehicleCount}" required>
+                    <option value="">Select...</option>
+                    <option value="two_wheeler">Two Wheeler</option>
+                    <option value="four_wheeler">Four Wheeler</option>
+                </select>
+            </div>
+            
+            <div class="mb-3">
+                <label class="form-label">RC Book (PDF)</label>
+                <input type="file" class="form-control" name="rc_book_${vehicleCount}" accept=".pdf">
+            </div>
+            
+            <div class="form-check form-switch mb-2">
+                <input class="form-check-input" type="checkbox" name="is_ev_${vehicleCount}" id="is_ev_${vehicleCount}" role="switch">
+                <label class="form-check-label d-flex align-items-center" for="is_ev_${vehicleCount}">
+                    <span class="iconify text-warning me-2" data-icon="fluent:flash-16-filled"></span> Electric Vehicle (EV)
+                </label>
+            </div>
+            
+            <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" name="is_bs6_${vehicleCount}" id="is_bs6_${vehicleCount}" role="switch">
+                <label class="form-check-label d-flex align-items-center" for="is_bs6_${vehicleCount}">
+                    <span class="iconify text-success me-2" data-icon="fluent:leaf-one-16-filled"></span> BS-VI Compliant
+                </label>
+            </div>
+        </div>
+        `;
+        
+        container.insertAdjacentHTML('beforeend', html);
+    }
+</script>
+{% endblock %}

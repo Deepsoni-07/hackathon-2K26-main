@@ -1,0 +1,550 @@
+{% extends 'base.html' %}
+
+{% block title %}Book Parking - SmartPark{% endblock %}
+
+{% block content %}
+<div class="container" style="margin-top: 2rem;">
+    <div class="content fade-in" style="max-width: 800px; margin: 0 auto;">
+        <div class="text-center mb-5">
+            <h1 class="fw-bold mb-2">Book Parking</h1>
+            <p class="text-muted"><span class="iconify" data-icon="fluent:location-16-filled"></span> {{ space.name }}</p>
+        </div>
+        
+        <form method="POST" class="card shadow-lg p-4 border-0">
+            {% csrf_token %}
+            
+            <div class="row g-4 mb-4">
+                <div class="col-md-6">
+                    <label for="expected_arrival" class="form-label fw-bold">Expected Arrival</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-end-0"><span class="iconify" data-icon="fluent:clock-arrow-download-24-regular"></span></span>
+                        <input type="datetime-local" class="form-control border-start-0 ps-0" id="expected_arrival" name="expected_arrival" required onchange="calculatePrice()">
+                    </div>
+                    <div class="form-text small">10-minute arrival window</div>
+                </div>
+                
+                <div class="col-md-6">
+                    <label for="expected_departure" class="form-label fw-bold">Expected Departure</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-end-0"><span class="iconify" data-icon="fluent:clock-arrow-upload-24-regular"></span></span>
+                        <input type="datetime-local" class="form-control border-start-0 ps-0" id="expected_departure" name="expected_departure" required onchange="calculatePrice()">
+                    </div>
+                </div>
+                </div>
+            </div>
+
+            <!-- Primary Vehicle Selection -->
+            <div class="mb-4 p-3 bg-light rounded-3 border">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <label class="form-label fw-bold small text-muted mb-0">PRIMARY VEHICLE DETAILS</label>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" id="is_guest_primary" name="is_guest_primary" onchange="toggleGuestPrimary()">
+                        <label class="form-check-label small" for="is_guest_primary">Booking for guest/other</label>
+                    </div>
+                </div>
+
+                <!-- My Registered Vehicles -->
+                <div id="primary_registered_container" class="input-group">
+                    <span class="input-group-text bg-white border-end-0"><span class="iconify" data-icon="fluent:vehicle-car-24-regular"></span></span>
+                    <select class="form-select border-start-0 ps-0" id="vehicle_id" name="vehicle_id" onchange="updateVehicleOptions(); updateVehicleLabel();">
+                        <option value="">Select your vehicle...</option>
+                        {% for vehicle in vehicles %}
+                        <option value="{{ vehicle.id }}" data-label="{{ vehicle.vehicle_number }} ({{ vehicle.get_vehicle_type_display|title }})">
+                            {{ vehicle.vehicle_number }} ({{ vehicle.get_vehicle_type_display|title }})
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Manual Guest Entry -->
+                <div id="primary_guest_container" class="input-group" style="display: none;">
+                    <span class="input-group-text bg-white border-end-0"><span class="iconify" data-icon="fluent:person-board-24-regular"></span></span>
+                    <select class="form-select border-start-0 ps-0" id="guest_vehicle_type" name="guest_vehicle_type">
+                        <option value="car">Guest Car (Four Wheeler)</option>
+                        <option value="bike">Guest Bike (Two Wheeler)</option>
+                    </select>
+                </div>
+                <div class="form-text small mt-1" id="vehicle_meta_text"></div>
+            </div>
+            
+            <!-- Group Booking (Restored) -->
+            <div class="mb-4">
+                <div class="form-check form-switch p-3 bg-light rounded-3">
+                    <input class="form-check-input ms-0 me-3" type="checkbox" name="is_group" id="is_group" onchange="toggleGroupSize()" role="switch">
+                    <label class="form-check-label fw-medium d-flex align-items-center" for="is_group">
+                        <span class="iconify me-2 text-primary" data-icon="fluent:people-community-24-filled"></span>
+                        Group Booking (Friends/Family)
+                    </label>
+                </div>
+            </div>
+            
+            <div class="mb-4" id="group_size_field" style="display: none;">
+                <label for="group_size" class="form-label fw-bold font-monospace small text-muted">NUMBER OF SPOTS</label>
+                <input type="number" class="form-control" id="group_size" name="group_size" min="1" max="5" value="1" onchange="calculatePrice(); updateSelection();">
+                
+                <div id="group_vehicle_types" class="mt-3"></div>
+            </div>
+
+            <!-- Interactive Slot Selection (Phase 3) -->
+            <div class="mb-4">
+                <label class="form-label fw-bold d-flex justify-content-between align-items-center">
+                    Select Your Slot(s)
+                    <span class="badge bg-light text-primary border" id="selection-count">0/1 selected</span>
+                </label>
+                
+                <div class="d-flex justify-content-center gap-2 mb-3">
+                    {% for floor in floors %}
+                    <button type="button" class="btn btn-sm btn-outline-primary floor-btn {% if forloop.first %}active{% endif %}" data-floor="{{ floor.index }}">
+                        {{ floor.name }}
+                    </button>
+                    {% endfor %}
+                </div>
+
+                <div id="booking-layout-container" class="rounded-4 border bg-white p-3 overflow-auto" style="max-height: 400px; background: #f8f9fa !important;">
+                    {% for floor in floors %}
+                    <div class="booking-floor-grid {% if not forloop.first %}d-none{% endif %}" id="booking-floor-{{ floor.index }}">
+                        <div class="d-grid justify-content-center" style="grid-template-columns: repeat({{ space.cols_per_floor }}, 50px); gap: 8px;">
+                            {% for slot in floor.slots %}
+                            <div class="booking-slot {% if not slot.is_available or slot.is_reserved %}is-occupied{% elif slot.has_ev_charger %}is-ev{% else %}is-{{ slot.vehicle_type }}{% endif %}" 
+                                 id="select-slot-{{ slot.id }}"
+                                 data-id="{{ slot.id }}"
+                                 data-type="{{ slot.vehicle_type }}">
+                                <span class="iconify" data-icon="{% if slot.has_ev_charger %}fluent:flash-16-filled{% elif slot.vehicle_type == 'car' %}fluent:vehicle-car-24-filled{% else %}fluent:vehicle-bicycle-24-filled{% endif %}"></span>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                <div class="form-text small mt-2 d-flex gap-3 justify-content-center flex-wrap">
+                    <span><span class="legend-box bg-primary bg-opacity-10 border-primary"></span> Available Car</span>
+                    <span><span class="legend-box bg-info bg-opacity-10 border-info"></span> Available Bike</span>
+                    <span><span class="legend-box bg-warning bg-opacity-10 border-warning"></span> Available EV</span>
+                    <span><span class="legend-box bg-light border-secondary opacity-50"></span> Occupied</span>
+                </div>
+            </div>
+
+            <div class="alert alert-info border-0 d-flex align-items-center mb-4">
+                <span class="iconify me-3" data-icon="fluent:info-24-regular" style="font-size: 1.5rem;"></span>
+                <div class="w-100">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span>Price per hour:</span>
+                        <strong>₹{{ space.price_per_hour }}</strong>
+                    </div>
+                    <div class="d-flex justify-content-between mb-1 text-primary" id="duration_display" style="display: none;">
+                        <span>Duration:</span>
+                        <strong id="duration_text">-</strong>
+                    </div>
+                    <div class="d-flex justify-content-between h5 mt-2 pt-2 border-top border-info-subtle" id="total_price_display" style="display: none;">
+                        <span>Total:</span>
+                        <span class="fw-bold">₹<span id="total_price">-</span></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Hidden input for selected slots -->
+            <div id="selected-slots-inputs"></div>
+            
+            <button type="submit" class="btn btn-primary btn-lg w-100 shadow-sm py-3">
+                Confirm Booking <span class="iconify ms-2" data-icon="fluent:checkmark-circle-24-filled"></span>
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const pricePerHour = {{ space.price_per_hour }};
+    
+    // Serialize user vehicles to JS array
+    const userVehicles = [
+        {% for vehicle in vehicles %}
+        {
+            id: "{{ vehicle.id }}",
+            number: "{{ vehicle.vehicle_number }}",
+            type: "{{ vehicle.vehicle_type|lower }}",
+            is_ev: {{ vehicle.is_ev|yesno:"true,false" }},
+            is_bs6: {{ vehicle.is_bs6|yesno:"true,false" }}
+        },
+        {% endfor %}
+    ];
+
+    function toggleGroupSize() {
+        const checkbox = document.getElementById('is_group');
+        const field = document.getElementById('group_size_field');
+        const extras = document.getElementById('group_vehicle_types');
+        
+        field.style.display = checkbox.checked ? 'block' : 'none';
+        
+        if (!checkbox.checked) {
+            extras.innerHTML = '';
+        } else {
+            updateGroupVehicleFields();
+        }
+        
+        calculatePrice();
+    }
+    
+    function updateGroupVehicleFields() {
+        const size = document.getElementById('group_size').value;
+        const container = document.getElementById('group_vehicle_types');
+        
+        // Save current selections before clearing
+        const currentSelections = {};
+        for (let i = 2; i <= 5; i++) {
+            const select = document.querySelector(`select[name="group_vehicle_id_${i}"]`);
+            if (select) currentSelections[i] = select.value;
+        }
+
+        container.innerHTML = '';
+        
+        if (size > 1) {
+            for (let i = 2; i <= size; i++) {
+                const html = `
+                <div class="mb-3 p-3 bg-light rounded border vehicle-group-item" data-index="${i}">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <label class="form-label fw-bold small text-muted mb-0">VEHICLE ${i} DETAILS</label>
+                        {% if vehicles %}
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="use_my_vehicle_${i}" onchange="toggleMyVehicle(${i})">
+                            <label class="form-check-label small" for="use_my_vehicle_${i}">Select from my vehicles</label>
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Manual Type Selection (Default) -->
+                    <div id="manual_vehicle_${i}" class="input-group">
+                        <span class="input-group-text bg-white border-end-0"><span class="iconify" data-icon="fluent:vehicle-car-24-regular"></span></span>
+                        <select class="form-select border-start-0 ps-0" name="group_vehicle_type_${i}" id="type_select_${i}">
+                            <option value="bike">Two Wheeler (Bike)</option>
+                            <option value="car">Four Wheeler (Car)</option>
+                        </select>
+                    </div>
+
+                    <!-- Registered Vehicle Selection (Hidden by default) -->
+                    <div id="registered_vehicle_${i}" class="input-group" style="display: none;">
+                        <span class="input-group-text bg-white border-end-0"><span class="iconify" data-icon="fluent:vehicle-car-parking-24-regular"></span></span>
+                        <select class="form-select border-start-0 ps-0 vehicle-selector" name="group_vehicle_id_${i}" id="id_select_${i}" onchange="updateVehicleOptions()">
+                            <option value="">Select Vehicle...</option>
+                            <!-- Options populated by JS -->
+                        </select>
+                    </div>
+                </div>
+                `;
+                container.insertAdjacentHTML('beforeend', html);
+            }
+            // Populate options after rendering
+            updateVehicleOptions();
+        }
+    }
+
+    function toggleGuestPrimary() {
+        const isGuest = document.getElementById('is_guest_primary').checked;
+        const regContainer = document.getElementById('primary_registered_container');
+        const guestContainer = document.getElementById('primary_guest_container');
+        const vehicleIdSelect = document.getElementById('vehicle_id');
+        
+        if (isGuest) {
+            regContainer.style.display = 'none';
+            guestContainer.style.display = 'flex';
+            vehicleIdSelect.value = ''; // Reset registered select
+        } else {
+            regContainer.style.display = 'flex';
+            guestContainer.style.display = 'none';
+        }
+        updateVehicleOptions();
+        updateVehicleLabel();
+    }
+
+    function updateVehicleLabel() {
+        const isGuest = document.getElementById('is_guest_primary').checked;
+        const label = document.getElementById('vehicle_meta_text');
+        
+        if (isGuest) {
+            const guestType = document.getElementById('guest_vehicle_type').value;
+            label.innerHTML = `Booking for: <span class="text-primary fw-bold">${guestType}</span>`;
+        } else {
+            const select = document.getElementById('vehicle_id');
+            const selectedOption = select.options[select.selectedIndex];
+            if (selectedOption && selectedOption.value) {
+                label.innerHTML = `Booking for: <span class="text-primary fw-bold">${selectedOption.dataset.label}</span>`;
+            } else {
+                label.innerHTML = `<span class="text-muted italic">No vehicle selected</span>`;
+            }
+        }
+    }
+
+    // Add listeners
+    document.getElementById('guest_vehicle_type')?.addEventListener('change', updateVehicleLabel);
+    
+    function updateVehicleOptions() {
+        // Collect all currently selected vehicle IDs across all dropdowns (including primary)
+        const selectedIds = new Set();
+        
+        // Primary vehicle
+        const primarySelect = document.getElementById('vehicle_id');
+        if (primarySelect && primarySelect.value) {
+            selectedIds.add(primarySelect.value);
+        }
+
+        // Group vehicles (logic remains same)
+        document.querySelectorAll('.vehicle-selector').forEach(select => {
+            if (select.value) selectedIds.add(select.value);
+        });
+
+        // Update all group dropdowns
+        document.querySelectorAll('.vehicle-selector').forEach(select => {
+            const currentValue = select.value;
+            select.innerHTML = '<option value="">Select Vehicle...</option>';
+            
+            userVehicles.forEach(vehicle => {
+                // Determine if this vehicle should be shown:
+                // Show if it's NOT selected elsewhere OR if it's the currently selected value for this dropdown
+                if (!selectedIds.has(vehicle.id) || vehicle.id === currentValue) {
+                    const option = document.createElement('option');
+                    option.value = vehicle.id;
+                    option.text = `${vehicle.number} (${vehicle.type})`;
+                    if (vehicle.id === currentValue) option.selected = true;
+                    select.appendChild(option);
+                }
+            });
+        });
+    }
+
+    // Add listener to primary vehicle select to trigger updates
+    const primaryVehicleSelect = document.getElementById('vehicle_id');
+    if (primaryVehicleSelect) {
+        primaryVehicleSelect.addEventListener('change', updateVehicleOptions);
+    }
+    
+    // Add event listener to group size input
+    document.getElementById('group_size').addEventListener('change', updateGroupVehicleFields);
+    document.getElementById('group_size').addEventListener('input', updateGroupVehicleFields);
+    
+    function calculatePrice() {
+        const arrivalInput = document.getElementById('expected_arrival').value;
+        const departureInput = document.getElementById('expected_departure').value;
+        const groupSize = document.getElementById('is_group').checked ? 
+            parseInt(document.getElementById('group_size').value) : 1;
+        
+        if (arrivalInput && departureInput) {
+            const arrival = new Date(arrivalInput);
+            const departure = new Date(departureInput);
+            
+            // Validate departure is after arrival
+            if (departure <= arrival) {
+                document.getElementById('duration_display').style.display = 'none';
+                document.getElementById('total_price_display').style.display = 'none';
+                return;
+            }
+            
+            // Calculate duration in hours
+            const durationMs = departure - arrival;
+            const durationHours = durationMs / (1000 * 60 * 60);
+            
+            // Round up to nearest hour
+            const roundedHours = Math.max(1, Math.ceil(durationHours));
+            
+            // Calculate total price
+            const totalPrice = pricePerHour * roundedHours * groupSize;
+            
+            // Display results
+            document.getElementById('duration_text').textContent = 
+                `${roundedHours} hour${roundedHours > 1 ? 's' : ''}`;
+            document.getElementById('total_price').textContent = totalPrice.toFixed(2);
+            document.getElementById('duration_display').style.display = 'block';
+            document.getElementById('total_price_display').style.display = 'block';
+        }
+    }
+    
+    // Set minimum datetime to now
+    const now = new Date();
+    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+    const minDateTime = now.toISOString().slice(0, 16);
+    document.getElementById('expected_arrival').min = minDateTime;
+    document.getElementById('expected_departure').min = minDateTime;
+</script>
+
+<style>
+    .booking-slot {
+        width: 50px;
+        height: 50px;
+        border-radius: 10px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 2px solid transparent;
+        transition: all 0.2s;
+    }
+    .booking-slot.is-car { background: rgba(66, 133, 244, 0.1); color: var(--primary); border-color: rgba(66, 133, 244, 0.2); }
+    .booking-slot.is-bike { background: rgba(0, 181, 216, 0.1); color: #00B5D8; border-color: rgba(0, 181, 216, 0.2); }
+    .booking-slot.is-ev { background: rgba(246, 173, 85, 0.1); color: #DD6B20; border-color: rgba(246, 173, 85, 0.2); }
+    .booking-slot.is-occupied { background: #f1f5f9; color: #cbd5e1; cursor: not-allowed; }
+    .booking-slot.selected { background: var(--primary); color: white; border-color: var(--primary-dark); transform: scale(1.1); box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+    
+    .legend-box { display: inline-block; width: 12px; height: 12px; border-radius: 3px; border: 1px solid; margin-right: 4px; vertical-align: middle; }
+</style>
+
+<script>
+    // Floor Switching
+    document.querySelectorAll('.floor-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.floor-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            
+            document.querySelectorAll('.booking-floor-grid').forEach(g => g.classList.add('d-none'));
+            document.getElementById(`booking-floor-${btn.dataset.floor}`).classList.remove('d-none');
+        });
+    });
+
+    // Slot Selection
+    const selectedSlots = new Set();
+    const selectionCount = document.getElementById('selection-count');
+    const inputsContainer = document.getElementById('selected-slots-inputs');
+
+    function getGroupSize() {
+        if (!document.getElementById('is_group').checked) return 1;
+        return parseInt(document.getElementById('group_size').value) || 1;
+    }
+
+    function getRequiredSlotsByType() {
+        const counts = { car: 0, bike: 0 };
+        
+        // Check primary vehicle
+        const isGuest = document.getElementById('is_guest_primary').checked;
+        if (isGuest) {
+            const type = document.getElementById('guest_vehicle_type').value;
+            counts[type]++;
+        } else {
+            const vid = document.getElementById('vehicle_id').value;
+            const vehicle = userVehicles.find(v => v.id == vid);
+            if (vehicle) counts[vehicle.type]++;
+            else counts.car++; // Default to car if nothing selected to avoid 0/0
+        }
+
+        // Check group vehicles
+        if (document.getElementById('is_group').checked) {
+            const size = parseInt(document.getElementById('group_size').value) || 1;
+            for (let i = 2; i <= size; i++) {
+                const isMy = document.getElementById(`use_my_vehicle_${i}`)?.checked;
+                if (isMy) {
+                    const vid = document.getElementById(`id_select_${i}`).value;
+                    const vehicle = userVehicles.find(v => v.id == vid);
+                    if (vehicle) counts[vehicle.type]++;
+                } else {
+                    const type = document.querySelector(`select[name="group_vehicle_type_${i}"]`)?.value;
+                    if (type) counts[type]++;
+                }
+            }
+        }
+        return counts;
+    }
+
+    function clearSelectionsOnTypeChange() {
+        if (selectedSlots.size > 0) {
+            if (confirm("Changing vehicle types will clear your current slot selections. Continue?")) {
+                selectedSlots.clear();
+                document.querySelectorAll('.booking-slot.selected').forEach(s => s.classList.remove('selected'));
+                updateSelection();
+            } else {
+                // How to revert the change? Hard without storing state. 
+                // For MVP, just assume user clicks OK or we clear anyway to be safe.
+                selectedSlots.clear();
+                document.querySelectorAll('.booking-slot.selected').forEach(s => s.classList.remove('selected'));
+                updateSelection();
+            }
+        }
+    }
+
+    // Add listeners to all type-affecting fields
+    document.getElementById('vehicle_id').addEventListener('change', clearSelectionsOnTypeChange);
+    document.getElementById('is_guest_primary').addEventListener('change', clearSelectionsOnTypeChange);
+    document.getElementById('guest_vehicle_type').addEventListener('change', clearSelectionsOnTypeChange);
+    document.getElementById('is_group').addEventListener('change', clearSelectionsOnTypeChange);
+    document.getElementById('group_size').addEventListener('change', clearSelectionsOnTypeChange);
+
+    // Dynamic listeners for group vehicle selects
+    document.addEventListener('change', (e) => {
+        if (e.target.name && (e.target.name.startsWith('group_vehicle_type_') || e.target.name.startsWith('group_vehicle_id_'))) {
+            clearSelectionsOnTypeChange();
+        }
+    });
+
+    document.querySelectorAll('.booking-slot:not(.is-occupied)').forEach(slot => {
+        slot.addEventListener('click', () => {
+            const id = slot.dataset.id;
+            const type = slot.dataset.type; // 'car' or 'bike'
+            const required = getRequiredSlotsByType();
+            const maxSize = getGroupSize();
+            
+            // Count current selections by type
+            const currentSelected = { car: 0, bike: 0 };
+            selectedSlots.forEach(sid => {
+                const s = document.getElementById(`select-slot-${sid}`);
+                if (s) currentSelected[s.dataset.type]++;
+            });
+
+            if (selectedSlots.has(id)) {
+                selectedSlots.delete(id);
+                slot.classList.remove('selected');
+            } else {
+                // Check if this type is even required
+                if (required[type] === 0) {
+                    alert(`You haven't selected any ${type === 'car' ? 'Four Wheelers' : 'Two Wheelers'} in your booking details.`);
+                    return;
+                }
+
+                // Check if we already have enough of this type
+                if (currentSelected[type] >= required[type]) {
+                    if (maxSize === 1) {
+                        // For single booking, just replace
+                        const firstId = selectedSlots.values().next().value;
+                        const firstSlot = document.getElementById(`select-slot-${firstId}`);
+                        if (firstSlot) firstSlot.classList.remove('selected');
+                        selectedSlots.clear();
+                        selectedSlots.add(id);
+                        slot.classList.add('selected');
+                    } else {
+                        alert(`You have already selected ${required[type]} ${type === 'car' ? 'Car' : 'Bike'} slot(s) as requested.`);
+                        return;
+                    }
+                } else {
+                    selectedSlots.add(id);
+                    slot.classList.add('selected');
+                }
+            }
+            updateSelection();
+        });
+    });
+
+    function updateSelection() {
+        const required = getRequiredSlotsByType();
+        const maxSize = getGroupSize();
+        
+        // Update count text
+        selectionCount.innerHTML = `
+            <span class="text-primary">${selectedSlots.size}/${maxSize} spots</span>
+            <small class="text-muted ms-2">(${required.car} Car, ${required.bike} Bike)</small>
+        `;
+        
+        // Update hidden inputs
+        inputsContainer.innerHTML = '';
+        selectedSlots.forEach(id => {
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = 'selected_slots';
+            input.value = id;
+            inputsContainer.appendChild(input);
+        });
+
+        // Highlight selected slots if they are on other floors
+        document.querySelectorAll('.booking-slot').forEach(s => {
+            if (selectedSlots.has(s.dataset.id)) s.classList.add('selected');
+        });
+    }
+
+    // Existing JS remains below...
+</script>
+{% endblock %}

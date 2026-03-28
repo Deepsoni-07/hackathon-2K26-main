@@ -1,0 +1,314 @@
+{% extends 'base.html' %}
+
+{% block title %}Edit Layout - {{ space.name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row">
+        <!-- Sidebar: Tools & Stats -->
+        <div class="col-lg-3">
+            <div class="card shadow-sm border-0 rounded-4 sticky-top" style="top: 2rem;">
+                <div class="card-body p-4">
+                    <h4 class="fw-bold mb-4">Layout Editor</h4>
+                    
+                    <div class="mb-4">
+                        <label class="text-uppercase text-muted small fw-bold mb-3 d-block">Tools</label>
+                        <div class="d-grid gap-2">
+                            <button class="tool-btn btn btn-outline-primary active d-flex align-items-center justify-content-between p-3" data-tool="car">
+                                <div class="d-flex align-items-center">
+                                    <span class="iconify me-2 fs-4" data-icon="fluent:vehicle-car-24-filled"></span>
+                                    <span>Car Slot</span>
+                                </div>
+                                <span class="badge bg-primary rounded-pill">Key: 1</span>
+                            </button>
+                            <button class="tool-btn btn btn-outline-info d-flex align-items-center justify-content-between p-3" data-tool="bike">
+                                <div class="d-flex align-items-center">
+                                    <span class="iconify me-2 fs-4" data-icon="fluent:vehicle-bicycle-24-filled"></span>
+                                    <span>Bike Slot</span>
+                                </div>
+                                <span class="badge bg-info rounded-pill">Key: 2</span>
+                            </button>
+                            <button class="tool-btn btn btn-outline-warning d-flex align-items-center justify-content-between p-3" data-tool="ev">
+                                <div class="d-flex align-items-center">
+                                    <span class="iconify me-2 fs-4" data-icon="fluent:flash-16-filled"></span>
+                                    <span>EV Slot</span>
+                                </div>
+                                <span class="badge bg-warning text-dark rounded-pill">Key: 4</span>
+                            </button>
+                            <button class="tool-btn btn btn-outline-secondary d-flex align-items-center justify-content-between p-3" data-tool="wall">
+                                <div class="d-flex align-items-center">
+                                    <span class="iconify me-2 fs-4" data-icon="fluent:communication-shield-24-filled"></span>
+                                    <span>Wall / Pillar</span>
+                                </div>
+                                <span class="badge bg-secondary rounded-pill">Key: 3</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="mb-4 p-3 bg-light rounded-3">
+                        <label class="text-uppercase text-muted x-small fw-bold mb-2 d-block">Hotkeys</label>
+                        <ul class="list-unstyled mb-0 small">
+                            <li><kbd>1-4</kbd> Select tools</li>
+                            <li><kbd>Click</kbd> Apply tool</li>
+                            <li><kbd>Drag</kbd> Paint multiple</li>
+                        </ul>
+                    </div>
+
+                    <hr>
+
+                    <div class="mb-4">
+                        <label class="text-uppercase text-muted small fw-bold mb-3 d-block">Current Stats</label>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Car Slots:</span>
+                            <strong id="stat-cars">0</strong>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Bike Slots:</span>
+                            <strong id="stat-bikes">0</strong>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>EV Slots:</span>
+                            <strong id="stat-evs" class="text-warning">0</strong>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <span>Total Capacity:</span>
+                            <strong id="stat-total" class="text-primary">0</strong>
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button id="save-btn" class="btn btn-success fw-bold py-3 rounded-pill">
+                            <span class="iconify me-1" data-icon="fluent:save-24-filled"></span> Save Layout
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Editor Area -->
+        <div class="col-lg-9">
+            <div class="d-flex align-items-center justify-content-between mb-4">
+                <div>
+                    <h2 class="fw-bold mb-1">{{ space.name }}</h2>
+                    <p class="text-muted mb-0">Drag to paint, click to cycle. Define your parking spaces.</p>
+                </div>
+                
+                <div class="btn-group rounded-pill overflow-hidden shadow-sm" id="floor-tabs" role="group">
+                    {% for floor in floors %}
+                    <button type="button" class="floor-selector btn {% if forloop.first %}btn-primary{% else %}btn-outline-primary{% endif %} px-4" data-floor="{{ floor.index }}">
+                        {{ floor.name }}
+                    </button>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Floor Layouts -->
+            <div id="layout-container" class="bg-white rounded-4 shadow-sm border p-4 overflow-auto" style="min-height: 600px;">
+                {% for floor in floors %}
+                <div class="floor-layout {% if not forloop.first %}d-none{% endif %}" id="floor-grid-{{ floor.index }}" data-rows="{{ space.rows_per_floor }}" data-cols="{{ space.cols_per_floor }}">
+                    <div class="grid-wrapper" style="display: grid; grid-template-columns: repeat({{ space.cols_per_floor }}, 60px); gap: 10px; width: fit-content; margin: 0 auto;">
+                        {% for slot in floor.slots %}
+                        <div class="slot-cell {% if not slot.is_active %}is-wall{% else %}is-{{ slot.vehicle_type }}{% endif %}" 
+                             id="slot-{{ slot.id }}"
+                             data-id="{{ slot.id }}"
+                             data-type="{{ slot.vehicle_type }}" 
+                             data-active="{{ slot.is_active|yesno:'true,false' }}"
+                             data-row="{{ slot.row_index }}"
+                             data-col="{{ slot.col_index }}">
+                            <div class="cell-content">
+                                <span class="iconify" data-icon="{% if not slot.is_active %}fluent:communication-shield-24-filled{% elif slot.vehicle_type == 'car' %}fluent:vehicle-car-24-filled{% else %}fluent:vehicle-bicycle-24-filled{% endif %}"></span>
+                                <small>{{ slot.row_index }},{{ slot.col_index }}</small>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    :root {
+        --slot-car: #4285F4;
+        --slot-bike: #00B5D8;
+        --slot-wall: #E2E8F0;
+        --slot-hover: rgba(0,0,0,0.05);
+    }
+
+    .slot-cell {
+        width: 60px;
+        height: 60px;
+        border-radius: 12px;
+        cursor: pointer;
+        transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #F8F9FA;
+        border: 2px solid #EDF2F7;
+        position: relative;
+        user-select: none;
+    }
+
+    .slot-cell:hover {
+        transform: scale(1.05);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        z-index: 2;
+    }
+
+    .slot-cell.is-car { background: rgba(66, 133, 244, 0.1); border-color: var(--slot-car); color: var(--slot-car); }
+    .slot-cell.is-bike { background: rgba(0, 181, 216, 0.1); border-color: var(--slot-bike); color: var(--slot-bike); }
+    .slot-cell.is-ev { background: rgba(246, 173, 85, 0.1); border-color: #F6AD55; color: #DD6B20; }
+    .slot-cell.is-wall { background: #F1F5F9; border-color: #CBD5E1; color: #94A3B8; }
+
+    .cell-content { text-align: center; }
+    .cell-content span { display: block; font-size: 1.25rem; }
+    .cell-content small { font-size: 0.6rem; font-weight: bold; display: block; opacity: 0.6; margin-top: -2px;}
+
+    .tool-btn.active { border-width: 3px; font-weight: bold; }
+
+    /* Animation for painting */
+    @keyframes pulse {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.1); }
+        100% { transform: scale(1); }
+    }
+    .painting { animation: pulse 0.2s ease-in-out; }
+</style>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let currentTool = 'car';
+    let isMouseDown = false;
+    const saveUrl = "{% url 'save_parking_layout' space.id %}";
+
+    // Initialize tools
+    document.querySelectorAll('.tool-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            currentTool = btn.dataset.tool;
+        });
+    });
+
+    // Hotkeys
+    document.addEventListener('keydown', (e) => {
+        if (e.key === '1') document.querySelector('[data-tool="car"]').click();
+        if (e.key === '2') document.querySelector('[data-tool="bike"]').click();
+        if (e.key === '3') document.querySelector('[data-tool="wall"]').click();
+        if (e.key === '4') document.querySelector('[data-tool="ev"]').click();
+    });
+
+    // Floor Switching
+    document.querySelectorAll('.floor-selector').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.floor-selector').forEach(b => {
+                b.classList.remove('btn-primary');
+                b.classList.add('btn-outline-primary');
+            });
+            btn.classList.remove('btn-outline-primary');
+            btn.classList.add('btn-primary');
+            
+            document.querySelectorAll('.floor-layout').forEach(l => l.classList.add('d-none'));
+            document.getElementById(`floor-grid-${btn.dataset.floor}`).classList.remove('d-none');
+        });
+    });
+
+    // Mouse events for painting
+    document.addEventListener('mousedown', () => isMouseDown = true);
+    document.addEventListener('mouseup', () => isMouseDown = false);
+
+    const cells = document.querySelectorAll('.slot-cell');
+    cells.forEach(cell => {
+        const applyTool = () => {
+            cell.classList.remove('is-car', 'is-bike', 'is-wall', 'is-ev', 'painting');
+            void cell.offsetWidth; // Trigger reflow for animation
+            cell.classList.add('painting');
+            
+            cell.dataset.active = 'true';
+            cell.dataset.ev = 'false';
+
+            if (currentTool === 'car') {
+                cell.dataset.type = 'car';
+                cell.classList.add('is-car');
+                cell.querySelector('.iconify').setAttribute('data-icon', 'fluent:vehicle-car-24-filled');
+            } else if (currentTool === 'bike') {
+                cell.dataset.type = 'bike';
+                cell.classList.add('is-bike');
+                cell.querySelector('.iconify').setAttribute('data-icon', 'fluent:vehicle-bicycle-24-filled');
+            } else if (currentTool === 'ev') {
+                cell.dataset.type = 'car';
+                cell.dataset.ev = 'true';
+                cell.classList.add('is-ev');
+                cell.querySelector('.iconify').setAttribute('data-icon', 'fluent:flash-16-filled');
+            } else if (currentTool === 'wall') {
+                cell.dataset.type = 'car'; // Reset type but deactivate
+                cell.dataset.active = 'false';
+                cell.classList.add('is-wall');
+                cell.querySelector('.iconify').setAttribute('data-icon', 'fluent:communication-shield-24-filled');
+            }
+            updateStats();
+        };
+
+        cell.addEventListener('mousedown', applyTool);
+        cell.addEventListener('mouseenter', () => {
+            if (isMouseDown) applyTool();
+        });
+    });
+
+    function updateStats() {
+        const cars = document.querySelectorAll('.slot-cell.is-car').length;
+        const bikes = document.querySelectorAll('.slot-cell.is-bike').length;
+        const evs = document.querySelectorAll('.slot-cell.is-ev').length;
+        document.getElementById('stat-cars').innerText = cars;
+        document.getElementById('stat-bikes').innerText = bikes;
+        document.getElementById('stat-evs').innerText = evs;
+        document.getElementById('stat-total').innerText = cars + bikes + evs;
+    }
+
+    // Save Logic
+    document.getElementById('save-btn').addEventListener('click', async () => {
+        const slotsData = [];
+        cells.forEach(cell => {
+            slotsData.push({
+                id: cell.dataset.id,
+                type: cell.dataset.type,
+                is_active: cell.dataset.active === 'true',
+                is_ev: cell.dataset.ev === 'true'
+            });
+        });
+
+        const btn = document.getElementById('save-btn');
+        btn.disabled = true;
+        btn.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span> Saving...`;
+
+        try {
+            const response = await fetch(saveUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ slots: slotsData })
+            });
+            const result = await response.json();
+            if (result.success) {
+                alert(`Layout saved successfully! Total slots: ${result.total_slots}`);
+                window.location.href = "{% url 'dashboard' %}";
+            } else {
+                alert('Error: ' + result.error);
+                btn.disabled = false;
+                btn.innerText = 'Save Layout';
+            }
+        } catch (error) {
+            alert('Error: ' + error.message);
+            btn.disabled = false;
+            btn.innerText = 'Save Layout';
+        }
+    });
+
+    // Initial stats
+    updateStats();
+</script>
+{% endblock %}

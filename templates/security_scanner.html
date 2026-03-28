@@ -1,0 +1,291 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Security Scanner - SmartPark{% endblock %}
+
+{% block content %}
+<div class="container" style="margin-top: 2rem;">
+    <div class="content fade-in">
+        <div class="security-header text-center mb-5">
+            <h1 class="h2 fw-bold d-flex align-items-center justify-content-center">
+                <span class="iconify me-2 text-primary" data-icon="fluent:shield-checkmark-24-filled"></span> Security Checkpoint
+            </h1>
+            <p class="text-muted">Scan user QR code for Entry/Exit tracking</p>
+        </div>
+
+        <div class="row justify-content-center">
+            <div class="col-md-8 col-lg-6">
+                <!-- Scanner Section -->
+                <div class="card shadow-lg border-0 rounded-4 overflow-hidden mb-4">
+                    <div class="card-header bg-white border-0 py-3 text-center">
+                        <span class="badge bg-primary bg-opacity-10 text-primary px-3 py-2 rounded-pill fw-bold">Live Scanner</span>
+                    </div>
+                    <div class="card-body p-0 text-center">
+                        <div id="reader" style="width: 100%; min-height: 300px; background: #f8f9fa; display: none;"></div>
+                        
+                        <div id="placeholder-graphic" class="py-5" style="background: #f8f9fa;">
+                            <span class="iconify text-muted opacity-25" data-icon="fluent:camera-24-regular" style="font-size: 8rem;"></span>
+                            <div class="mt-4">
+                                <button id="start-scan" class="btn btn-primary btn-lg rounded-pill px-5 shadow-sm">
+                                    <span class="iconify me-2" data-icon="fluent:camera-24-filled"></span> Start Scanner
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="scan-loading" class="py-5 text-center" style="display: none;">
+                            <div class="spinner-border text-primary mb-3" role="status"></div>
+                            <p class="text-muted">Initializing camera...</p>
+                        </div>
+
+                        <div class="bg-light p-3 border-top">
+                            <span class="text-muted small"><span class="iconify" data-icon="fluent:camera-switch-24-regular"></span> Point camera at the vehicle's QR code</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Manual Entry Section -->
+                <div class="card shadow-sm border-0 rounded-4 mb-4">
+                    <div class="card-body p-4">
+                        <h5 class="fw-bold mb-3 d-flex align-items-center">
+                            <span class="iconify me-2 text-secondary" data-icon="fluent:keyboard-24-filled"></span> Manual Entry
+                        </h5>
+                        <div class="input-group">
+                            <input type="text" id="manual-code" class="form-control" placeholder="Enter Reservation ID (e.g., 12)">
+                            <button class="btn btn-primary px-4 fw-bold" onclick="processManualCode()">
+                                Verify <span class="iconify ms-1" data-icon="fluent:checkmark-16-regular"></span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Result Section -->
+                <div id="scan-result" style="display: none;" class="card shadow-lg border-0 rounded-4 mb-4 fade-in">
+                    <div class="card-body text-center p-5">
+                        <div id="result-icon" style="font-size: 4rem; margin-bottom: 1rem;"></div>
+                        <h3 id="result-title" class="fw-bold mb-2"></h3>
+                        <p id="result-message" class="text-muted mb-4 lead"></p>
+                        
+                        <div id="reservation-details" class="text-start mt-3 p-4 bg-light rounded-3" style="display: none;">
+                            <div class="row g-2">
+                                <div class="col-12 py-2 border-bottom">
+                                    <small class="text-uppercase text-muted fw-bold x-small">User</small>
+                                    <div id="res-user" class="fw-bold"></div>
+                                </div>
+                                <div class="col-12 py-2 border-bottom">
+                                    <small class="text-uppercase text-muted fw-bold x-small">Vehicle</small>
+                                    <div id="res-vehicle" class="fw-bold d-flex align-items-center"></div>
+                                </div>
+                                <div class="col-12 py-2 border-bottom">
+                                    <small class="text-uppercase text-muted fw-bold x-small">Space</small>
+                                    <div id="res-space" class="fw-bold"></div>
+                                </div>
+                                <div class="col-12 py-2">
+                                    <small class="text-uppercase text-muted fw-bold x-small">Timestamp</small>
+                                    <div id="res-time" class="fw-bold text-primary"></div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <button class="btn btn-outline-secondary mt-4 w-100 rounded-pill" onclick="resetScanner()">
+                            <span class="iconify me-1" data-icon="fluent:scan-24-regular"></span> Scan Next Vehicle
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Recent Scans Log -->
+        <div class="mt-5 max-w-4xl mx-auto">
+            <h4 class="fw-bold mb-3 d-flex align-items-center">
+                <span class="iconify me-2 text-muted" data-icon="fluent:history-24-filled"></span> Recent Activity
+            </h4>
+            <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0" id="scans-log">
+                        <thead class="bg-light">
+                            <tr>
+                                <th class="border-0">Time</th>
+                                <th class="border-0">Reservation</th>
+                                <th class="border-0">Action</th>
+                                <th class="border-0">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Logs will be populated here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+<script>
+    let html5QrcodeScanner;
+
+    function onScanSuccess(decodedText, decodedResult) {
+        // Handle on success condition with the decoded text or result.
+        console.log(`Scan result: ${decodedText}`, decodedResult);
+        processCode(decodedText);
+    }
+
+    function onScanFailure(error) {
+        // handle scan failure, usually better to ignore and keep scanning.
+        // console.warn(`Code scan error = ${error}`);
+    }
+
+    function processManualCode() {
+        const code = document.getElementById('manual-code').value;
+        if (code) {
+            processCode(`reservation:${code}`);
+        }
+    }
+
+    function processCode(qrData) {
+        // Stop scanning temporarily
+        if (html5QrcodeScanner) {
+            try {
+                // If scanning from file or manual, this might throw if not 'running'
+                // We attempt to pause if it is running (camera mode)
+                // html5-qrcode doesn't expose a clean 'isRunning' on the scanner class directly easily 
+                // without internal state checks, so try-catch is safest.
+                if (html5QrcodeScanner.getState() === Html5QrcodeScannerState.SCANNING) {
+                     html5QrcodeScanner.pause();
+                }
+            } catch (err) {
+                 console.warn("Could not pause scanner (might be idle or file-based):", err);
+            }
+        }
+
+        // Parse Reservation ID
+        // Support both URL format "http://.../reservation/123/" and legacy "reservation:123"
+        let reservationId = qrData;
+        
+        if (qrData.includes('/reservation/')) {
+            // Extract numerical ID from URL
+            const matches = qrData.match(/\/reservation\/(\d+)/);
+            if (matches && matches[1]) {
+                reservationId = matches[1];
+            }
+        } else if (qrData.startsWith('reservation:')) {
+            reservationId = qrData.split(':')[1];
+        }
+
+        // Send to backend
+        fetch('/process-security-scan/', {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': getCookie('csrftoken'),
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ reservation_id: reservationId })
+        })
+        .then(response => response.json())
+        .then(data => {
+            showResult(data);
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showResult({ success: false, error: 'Network error or invalid response' });
+        });
+    }
+
+    function showResult(data) {
+        const resultDiv = document.getElementById('scan-result');
+        const iconDiv = document.getElementById('result-icon');
+        const title = document.getElementById('result-title');
+        const message = document.getElementById('result-message');
+        const details = document.getElementById('reservation-details');
+
+        resultDiv.style.display = 'block';
+        
+        if (data.success) {
+            iconDiv.innerHTML = data.action === 'entry' ? '✅ ➡️' : '✅ ⬅️';
+            title.innerText = data.action === 'entry' ? 'Entry Approved' : 'Exit Approved';
+            title.className = 'text-success';
+            message.innerText = data.message;
+            
+            // Show details
+            document.getElementById('res-user').innerText = data.user;
+            document.getElementById('res-vehicle').innerText = data.vehicle;
+            document.getElementById('res-space').innerText = data.space;
+            document.getElementById('res-time').innerText = new Date().toLocaleTimeString();
+            details.style.display = 'block';
+
+            // Add to log
+            addToLog(data.reservation_id, data.action, 'Success');
+        } else {
+            iconDiv.innerHTML = '❌';
+            title.innerText = 'Access Denied';
+            title.className = 'text-danger';
+            message.innerText = data.error;
+            details.style.display = 'none';
+            
+            addToLog('?', 'Unknown', 'Failed');
+        }
+    }
+
+    function resetScanner() {
+        document.getElementById('scan-result').style.display = 'none';
+        document.getElementById('manual-code').value = '';
+        if (html5QrcodeScanner) {
+             try {
+                html5QrcodeScanner.resume();
+            } catch (err) {
+                 console.warn("Could not resume scanner:", err);
+                 // If resume fails (e.g. wasn't paused), we might want to ensure it's cleared or ready
+            }
+        }
+    }
+    
+    function addToLog(resId, action, status) {
+        const tbody = document.querySelector('#scans-log tbody');
+        const row = `<tr>
+            <td>${new Date().toLocaleTimeString()}</td>
+            <td>#${resId}</td>
+            <td>${action}</td>
+            <td>${status}</td>
+        </tr>`;
+        tbody.insertAdjacentHTML('afterbegin', row);
+    }
+    
+    // Cookie helper
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    // Initialize Scanner
+    document.getElementById('start-scan').addEventListener('click', function() {
+        document.getElementById('placeholder-graphic').style.display = 'none';
+        document.getElementById('scan-loading').style.display = 'block';
+        
+        // Slight delay to allow UI to update
+        setTimeout(() => {
+            document.getElementById('scan-loading').style.display = 'none';
+            document.getElementById('reader').style.display = 'block';
+            
+            html5QrcodeScanner = new Html5QrcodeScanner(
+                "reader", { 
+                    fps: 10, 
+                    qrbox: { width: 250, height: 250 },
+                    aspectRatio: 1.0
+                });
+            html5QrcodeScanner.render(onScanSuccess, onScanFailure);
+        }, 500);
+    });
+</script>
+{% endblock %}

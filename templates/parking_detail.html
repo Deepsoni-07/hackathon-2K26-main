@@ -1,0 +1,137 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ space.name }} - SmartPark{% endblock %}
+
+{% block content %}
+<div class="container" style="margin-top: 2rem;">
+    <div class="content">
+        <h1>{{ space.name }}</h1>
+        
+        <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 2rem; margin: 2rem 0;">
+            <div>
+                <div id="map"></div>
+                
+                <h2 style="margin-top: 2rem;">Details</h2>
+                <p><strong>📍 Address:</strong> {{ space.address }}</p>
+                <p><strong>🅿️ Available Slots:</strong> {{ space.available_slots }}/{{ space.total_slots }}</p>
+                <p><strong>💰 Price:</strong> ₹{{ space.price_per_hour }}/hour</p>
+                <p><strong>🚗 Vehicle Types:</strong> 
+                    {% if space.allows_two_wheeler %}Two-Wheeler{% endif %}
+                    {% if space.allows_two_wheeler and space.allows_four_wheeler %}, {% endif %}
+                    {% if space.allows_four_wheeler %}Four-Wheeler{% endif %}
+                </p>
+                
+                {% if space.has_ev_charging %}
+                <div class="alert alert-success">
+                    ⚡ This location has EV charging facilities!
+                </div>
+                {% endif %}<h2 style="margin-top: 2rem;">Recent Reviews</h2>
+                {% if reviews %}
+                    {% for review in reviews %}
+                    <div class="card" style="margin: 1rem 0;">
+                        <p><strong>{{ review.user.username }}</strong> - 
+                            {% for i in "12345" %}
+                                {% if forloop.counter <= review.rating %}⭐{% endif %}
+                            {% endfor %}
+                        </p>
+                        <p>{{ review.comment }}</p>
+                        <small>{{ review.created_at|date:"M d, Y" }}</small>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <p>No reviews yet. Be the first to review!</p>
+                {% endif %}
+            </div>
+            
+            <div>
+                <div class="card parking-card">
+                    <h3 class="text-center mb-4">Book This Space</h3>
+                    
+                    {% if space.available_slots > 0 %}
+                        <div class="d-flex justify-content-center">
+                            <a href="{% url 'book_parking' space.id %}" class="btn btn-success btn-parking px-5" style="margin-top: 1rem;">Reserve Now</a>
+                        </div>
+                    {% else %}
+                        <p class="alert alert-warning">This parking space is currently full.</p>
+                        <form method="POST" action="{% url 'book_parking' space.id %}">
+                            {% csrf_token %}
+                            <p>Join the priority queue and we'll notify you when a slot becomes available!</p>
+                            <button type="submit" class="btn btn-secondary" style="width: 100%;">Join Queue</button>
+                        </form>
+                    {% endif %}
+                    
+                    <div style="margin-top: 1rem; text-align: center; border-top: 1px solid #eee; padding-top: 1rem;">
+                        <a href="{% url 'report_missing_parking' space.id %}" class="text-danger" style="font-size: 0.85rem; text-decoration: none;">
+                            <span style="margin-right: 5px;">⚠️</span> Report this space as missing/invalid
+                        </a>
+                    </div>
+                </div>
+                
+                {% if space.space_type == 'private' %}
+                <div class="alert alert-info" style="margin-top: 1rem;">
+                    <p><strong>P2P Parking</strong></p>
+                    <p>This is a private parking space shared by {{ space.owner.username }}</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Initialize map
+    const map = L.map('map').setView([{{ space.latitude }}, {{ space.longitude }}], 15);
+    
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap contributors'
+    }).addTo(map);
+    
+    // Add marker
+    L.marker([{{ space.latitude }}, {{ space.longitude }}]).addTo(map)
+        .bindPopup('<strong>{{ space.name }}</strong>').openPopup();
+    
+    // Add current location marker
+    if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+            function(position) {
+                const userLat = position.coords.latitude;
+                const userLng = position.coords.longitude;
+                
+                // Add blue circle marker for current location
+                const currentLocationMarker = L.circleMarker([userLat, userLng], {
+                    color: '#4285F4',
+                    fillColor: '#4285F4',
+                    fillOpacity: 0.8,
+                    radius: 8,
+                    weight: 3
+                }).addTo(map);
+                
+                currentLocationMarker.bindPopup('<strong>📍 Your Current Location</strong>');
+                
+                // Center map on user location
+                map.setView([userLat, userLng], 15, { animate: true });
+
+                // Add accuracy circle
+                L.circle([userLat, userLng], {
+                    radius: position.coords.accuracy,
+                    color: '#4285F4',
+                    fillColor: '#4285F4',
+                    fillOpacity: 0.1,
+                    weight: 1
+                }).addTo(map);
+            },
+            function(error) {
+                console.log('Geolocation not available');
+            },
+            {
+                enableHighAccuracy: true,
+                timeout: 5000,
+                maximumAge: 0
+            }
+        );
+    }
+</script>
+{% endblock %}
+

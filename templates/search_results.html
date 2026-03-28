@@ -1,0 +1,210 @@
+{% extends 'base.html' %}
+
+{% block title %}Search Results - SmartPark{% endblock %}
+
+{% block extra_css %}
+<!-- Leaflet CSS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+    #map {
+        height: 400px;
+        width: 100%;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container" style="margin-top: 2rem;">
+    <div class="content fade-in">
+        <h1 class="mb-4 d-flex align-items-center">
+            <span class="iconify me-2 text-primary" data-icon="fluent:search-24-filled"></span>
+            Search Results for "{{ query }}"
+        </h1>
+        
+        <!-- Search Bar -->
+        <div class="card parking-card mb-4">
+            <div class="card-body p-4">
+                <form action="{% url 'search_parking' %}" method="GET" class="d-flex gap-3">
+                    <div class="input-group">
+                        <span class="input-group-text bg-white">
+                            <span class="iconify text-success" data-icon="fluent:search-24-regular"></span>
+                        </span>
+                        <input 
+                            type="text" 
+                            name="q" 
+                            class="form-control" 
+                            placeholder="Search parking spaces by name, location, or address..." 
+                            value="{{ query }}"
+                            required
+                        >
+                    </div>
+                    <button type="submit" class="btn btn-success btn-parking" style="white-space: nowrap;">
+                        <span class="iconify me-1" data-icon="fluent:search-24-filled"></span>
+                        Search
+                    </button>
+                </form>
+            </div>
+        </div>
+        
+        <p class="text-muted mb-4">Found {{ spaces.count }} parking space(s)</p>
+        
+        {% if spaces %}
+            <div id="map" class="mb-5 shadow-sm rounded-3 overflow-hidden border"></div>
+            
+            <div class="row g-4">
+                {% for space in spaces %}
+                <div class="col-md-6">
+                    <div class="card h-100 parking-card">
+                        <div class="card-body p-4">
+                            <div class="d-flex justify-content-between align-items-start mb-3">
+                                <div>
+                                    <h3 class="h5 fw-bold mb-1">{{ space.name }}</h3>
+                                    <p class="text-muted small mb-0">
+                                        <span class="iconify" data-icon="fluent:location-16-filled"></span> {{ space.address }}
+                                    </p>
+                                </div>
+                                <div class="text-end">
+                                    <div class="price-tag">₹{{ space.price_per_hour }}/hr</div>
+                                </div>
+                            </div>
+                            
+                            <div class="availability-bar mb-3">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="small text-muted">Availability</span>
+                                    <span class="fw-semibold">{{ space.available_slots }}/{{ space.total_slots }} slots</span>
+                                </div>
+                                <div class="progress" style="height: 6px;">
+                                    <div class="progress-bar bg-success" role="progressbar" 
+                                         style="width: {% widthratio space.available_slots space.total_slots 100 %}%"></div>
+                                </div>
+                            </div>
+                            
+                            <div class="badges-container mb-3">
+                                {% if space.space_type == 'private' %}
+                                    <span class="badge-custom badge-info">
+                                        <span class="iconify" data-icon="fluent:building-retail-16-filled"></span> P2P
+                                    </span>
+                                {% endif %}
+                                {% if space.has_ev_charging %}
+                                    <span class="badge-custom badge-ev">
+                                        <span class="iconify" data-icon="fluent:flash-16-filled"></span> EV Charging
+                                    </span>
+                                {% endif %}
+                                {% if space.available_slots > 0 %}
+                                    <span class="badge-custom badge-available">Available Now</span>
+                                {% else %}
+                                    <span class="badge-custom badge-full">Full</span>
+                                {% endif %}
+                            </div>
+                            
+                            <a href="{% url 'parking_detail' space.id %}" class="btn btn-success w-100 btn-parking">
+                                <span class="iconify me-1" data-icon="fluent:eye-16-filled"></span>
+                                View Details
+                                <span class="iconify ms-1" data-icon="fluent:arrow-right-16-filled"></span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="text-center py-5 bg-light rounded-3">
+                <span class="iconify text-muted mb-3" data-icon="fluent:search-24-regular" style="font-size: 3rem; opacity: 0.5;"></span>
+                <h3 class="h5">No parking spaces found</h3>
+                <p class="text-muted">Try a different search term or <a href="{% url 'add_parking_space' %}">add your own space</a>!</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Leaflet JavaScript -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+    // Automatic Location Detection on First Load
+    document.addEventListener('DOMContentLoaded', function() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const hasLat = urlParams.has('lat');
+        const hasQuery = urlParams.has('q');
+
+        // Only auto-locate if no coordinates are present and no specific search query was made
+        if (!hasLat && (!hasQuery || urlParams.get('q') === '')) {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(function(position) {
+                    const lat = position.coords.latitude;
+                    const lng = position.coords.longitude;
+                    const currentUrl = new URL(window.location.href);
+                    currentUrl.searchParams.set('lat', lat);
+                    currentUrl.searchParams.set('lng', lng);
+                    console.log("Auto-redirecting to nearby results...");
+                    window.location.href = currentUrl.toString();
+                }, function(error) {
+                    console.error("Geolocation failed or denied:", error);
+                }, { timeout: 5000 });
+            }
+        }
+    });
+
+    {% if spaces %}
+    // Initialize map
+    const map = L.map('map').setView([{{ spaces.first.latitude }}, {{ spaces.first.longitude }}], 13);
+    
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap contributors'
+    }).addTo(map);
+    
+    // Add markers for each parking space
+    {% for space in spaces %}
+    const marker{{ forloop.counter }} = L.marker([{{ space.latitude }}, {{ space.longitude }}]).addTo(map);
+    marker{{ forloop.counter }}.bindPopup(`
+        <strong>{{ space.name }}</strong><br>
+        Available: {{ space.available_slots }}/{{ space.total_slots }}<br>
+        Price: ₹{{ space.price_per_hour }}/hour<br>
+        <a href="{% url 'parking_detail' space.id %}">View Details</a>
+    `);
+    {% endfor %}
+    
+    // Add current location marker
+    if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+            function(position) {
+                const userLat = position.coords.latitude;
+                const userLng = position.coords.longitude;
+                
+                // Add blue circle marker for current location
+                const currentLocationMarker = L.circleMarker([userLat, userLng], {
+                    color: '#4285F4',
+                    fillColor: '#4285F4',
+                    fillOpacity: 0.8,
+                    radius: 8,
+                    weight: 3
+                }).addTo(map);
+                
+                currentLocationMarker.bindPopup('<strong>📍 Your Current Location</strong>');
+                
+                // Center map on user location
+                map.setView([userLat, userLng], 14, { animate: true });
+                
+                // Add accuracy circle
+                L.circle([userLat, userLng], {
+                    radius: position.coords.accuracy,
+                    color: '#4285F4',
+                    fillColor: '#4285F4',
+                    fillOpacity: 0.1,
+                    weight: 1
+                }).addTo(map);
+            },
+            function(error) {
+                console.log('Geolocation not available');
+            },
+            {
+                enableHighAccuracy: true,
+                timeout: 5000,
+                maximumAge: 0
+            }
+        );
+    }
+    {% endif %}
+</script>
+{% endblock %}
